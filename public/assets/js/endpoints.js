@@ -1,4 +1,4 @@
-import { CATEGORIES, ENDPOINTS } from './data.js?v=3';
+import { CATEGORIES, ENDPOINTS } from './data.js?v=4';
 
 const ICONS = {
   grid: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`,
@@ -249,9 +249,6 @@ function renderEndpointCard(ep) {
 
 window.__setCat = (cat) => {
   state.activeCat = cat;
-  if (cat !== 'All') {
-    state.openCats.add(cat);
-  }
   render();
 };
 
@@ -350,7 +347,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const catParam = params.get('cat');
   if (catParam && CATEGORIES.some(c => c.id === catParam)) {
     state.activeCat = catParam;
-    state.openCats.add(catParam);
   }
   const input = document.getElementById('searchInput');
   const clearBtn = document.getElementById('searchClear');
