@@ -1,13 +1,48 @@
-# SnyderAPI v2 (Red/Black Interactive + Modular REST API)
+# SnyderAPI
 
-Deploy-ready untuk Vercel / Cloudflare Pages tanpa `vercel.json` dan tanpa BOM.
+Portal REST API serverless gratis di **https://api.adamsnyder.my.id** — dibangun untuk developer yang ingin langsung pakai endpoint tanpa API key, tanpa biaya, dan tanpa drama build step.
 
-## Struktur
-- `public/` — `index.html`, `endpoints.html`, `apikey.html`, `assets/`
-- `api/` — Serverless REST API (`status.js`, `chat.js`, `music.js`, `tools.js`, `downloader.js`, `anime.js`)
-- `package.json` — Minimal, tanpa build script
+Dokumen ini ditulis agar AI coding assistant (Cursor, Claude Code, Copilot, ChatGPT, dll.) bisa langsung paham arsitektur, konvensi, dan cara menambah endpoint baru tanpa merusak proyek.
 
-## Deploy ke Vercel
-1. Upload **isi folder ini** (`api/`, `public/`, `package.json`, `README.md`) ke root repo GitHub `adamdev20/SNYDERAPI`.
-2. Pastikan tidak ada `vercel.json` lama.
-3. Di Vercel klik **Redeploy** (Framework Preset: Other, Build Command: kosong).
+---
+
+## Tujuan Proyek
+
+- Menyediakan endpoint REST API gratis yang bisa dipanggil langsung dari browser, bot, atau backend.
+- Tampilan portal tema gelap-merah (Obsidian & Crimson), ikon inline SVG (tanpa emoji).
+- Zero-config deploy ke Vercel: tanpa `vercel.json`, tanpa build step.
+- Modular: tambah satu file di `api/`, daftarkan di `public/assets/js/data.js`, selesai.
+
+---
+
+## Stack & Arsitektur
+
+| Lapisan | Teknologi | Lokasi |
+|---|---|---|
+| Frontend | HTML statis + ES Modules + CSS murni | `public/` |
+| API | Vercel Serverless Functions (CommonJS) | `api/*.js` |
+| Routing halaman | Folder statis (`/endpoints` -> `public/endpoints/index.html`) | `public/endpoints/` |
+| Data katalog | File JS statis (`ENDPOINTS`, `CATEGORIES`) | `public/assets/js/data.js` |
+
+---
+
+## Struktur Folder
+
+```text
+snyder-api/
+├── api/
+│   ├── status.js       # GET /api/status
+│   ├── chat.js         # GET /api/chat?text=...
+│   ├── music.js        # GET /api/music?title=...&style=...
+│   └── tools.js        # GET /api/tools?action=sha256|md5|base64|ip|uuid&text=...
+├── public/
+│   ├── index.html
+│   ├── endpoints/index.html
+│   └── assets/
+│       ├── css/style.css
+│       └── js/
+│           ├── data.js
+│           ├── app.js
+│           └── endpoints.js
+├── package.json
+└── README.md
