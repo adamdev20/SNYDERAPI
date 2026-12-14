@@ -1,0 +1,42 @@
+﻿[
+  {
+    "id": "suno-music",
+    "category": "AI",
+    "method": "GET",
+    "name": "Suno AI Music",
+    "path": "/api/suno/",
+    "requiresKey": true,
+    "description": "Membuat lagu/musik otomatis menggunakan Suno AI.",
+    "params": [{ "name": "text", "type": "string", "required": true, "placeholder": "Judul lagu / prompt" }]
+  },
+  {
+    "id": "suno-task",
+    "category": "AI",
+    "method": "GET",
+    "name": "Suno Task Status",
+    "path": "/api/suno/task",
+    "requiresKey": true,
+    "description": "Cek status pembuatan musik Suno AI.",
+    "params": [{ "name": "task_id", "type": "string", "required": true, "placeholder": "ID Task" }]
+  },
+  {
+    "id": "text2music",
+    "category": "AI",
+    "method": "GET",
+    "name": "Text to Music",
+    "path": "/api/text2music/",
+    "requiresKey": false,
+    "description": "Konversi teks menjadi audio musik ringan.",
+    "params": [{ "name": "text", "type": "string", "required": true, "placeholder": "Hello World" }]
+  },
+  {
+    "id": "tools-remove-bg",
+    "category": "Tools",
+    "method": "POST",
+    "name": "Remove Background",
+    "path": "/api/tools/removebg",
+    "requiresKey": true,
+    "description": "Menghapus latar belakang gambar secara otomatis.",
+    "params": [{ "name": "image_url", "type": "string", "required": true, "placeholder": "https://..." }]
+  }
+]
