@@ -197,8 +197,7 @@ export default function EndpointsPage({ initialCat = 'All', onToast }) {
                   </>
                 ) : (
                   <>
-                    Belum ada endpoint di kategori ini. Tambahkan di{' '}
-                    <code>src/data/endpoints.js</code>.
+                    Belum ada endpoint yang tersedia di kategori ini.
                   </>
                 )}
               </p>
@@ -261,8 +260,7 @@ export default function EndpointsPage({ initialCat = 'All', onToast }) {
                       ))
                     ) : (
                       <div className="empty-cat">
-                        Belum ada endpoint di kategori ini. Tambahkan di{' '}
-                        <code>src/data/endpoints.js</code>.
+                        Belum ada endpoint yang tersedia di kategori ini.
                       </div>
                     )}
                   </div>

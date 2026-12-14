@@ -12,36 +12,35 @@ import {
   PlugIcon,
   ShieldCheckIcon,
   FlameIcon,
-  MessageCircleIcon,
   CategoryIcon
 } from '../components/Icons.jsx';
 
 const HERO_SNIPPETS = {
   js: {
-    plain: `// JavaScript · Fetch API\nconst res = await fetch("https://api.adamsnyder.my.id/api/chat?text=Halo");\nconst data = await res.json();\nconsole.log(data.result);`,
+    plain: `// JavaScript · Fetch API\nconst res = await fetch("https://api.adamsnyder.my.id/api/downloader?url=https://vt.tiktok.com/ZS2x9a9d");\nconst data = await res.json();\nconsole.log(data.downloads);`,
     render: () => (
       <>
         <span className="ln">1</span> <span className="cm">// JavaScript · Fetch API</span>
         {'\n'}
         <span className="ln">2</span> <span className="kw">const</span> res = <span className="kw">await</span>{' '}
         <span className="fn">fetch</span>(
-        <span className="str">"https://api.adamsnyder.my.id/api/chat?text=Halo"</span>);
+        <span className="str">"https://api.adamsnyder.my.id/api/downloader?url=..."</span>);
         {'\n'}
         <span className="ln">3</span> <span className="kw">const</span> data = <span className="kw">await</span> res.
         <span className="fn">json</span>();
         {'\n'}
-        <span className="ln">4</span> console.<span className="fn">log</span>(data.result);
+        <span className="ln">4</span> console.<span className="fn">log</span>(data.downloads);
       </>
     )
   },
   curl: {
-    plain: `# cURL · Terminal\ncurl -s "https://api.adamsnyder.my.id/api/chat?text=Halo" \\\n  -H "Accept: application/json"`,
+    plain: `# cURL · Terminal\ncurl -s "https://api.adamsnyder.my.id/api/downloader?url=https://vt.tiktok.com/ZS2x9a9d" \\\n  -H "Accept: application/json"`,
     render: () => (
       <>
         <span className="ln">1</span> <span className="cm"># cURL · Terminal</span>
         {'\n'}
         <span className="ln">2</span> curl -s{' '}
-        <span className="str">"https://api.adamsnyder.my.id/api/chat?text=Halo"</span> \{'\n'}
+        <span className="str">"https://api.adamsnyder.my.id/api/downloader?url=..."</span> \{'\n'}
         <span className="ln">3</span>   -H <span className="str">"Accept: application/json"</span>
       </>
     )
@@ -156,7 +155,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
           <div className="hero-left">
             <div className="status-pill">
               <span className="dot"></span>
-              <span>Cloudflare Edge · Operational</span>
+              <span>All Systems Operational</span>
               <span className="pill-free">FREE</span>
             </div>
             <h1>
@@ -165,9 +164,9 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
               built for <span className="accent">builders.</span>
             </h1>
             <p className="hero-desc">
-              REST API gratis yang siap pakai untuk website, bot Telegram/WhatsApp, dan automasi.
-              AI, Tools, Downloader, Canvas — semuanya aktif di{' '}
-              <strong>api.adamsnyder.my.id</strong>.
+              Layanan REST API publik gratis untuk website, bot WhatsApp &amp; Telegram,
+              hingga automasi. Dilengkapi All In One Media Downloader, AI Chat, dan
+              Developer Tools di <strong>api.adamsnyder.my.id</strong>.
             </p>
             <div className="hero-cta">
               <a
@@ -191,7 +190,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
                 <i className="check">✓</i> Open CORS
               </span>
               <span>
-                <i className="check">✓</i> &lt;50ms Edge Latency
+                <i className="check">✓</i> &lt;50ms Global Latency
               </span>
             </div>
           </div>
@@ -253,11 +252,11 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
                     {'{\n  '}
                     <span className="str-key">"status"</span>: <span className="bool">true</span>,
                     {'\n  '}
-                    <span className="str-key">"model"</span>:{' '}
-                    <span className="str">"snyder-fast-v2"</span>,
+                    <span className="str-key">"service"</span>:{' '}
+                    <span className="str">"All In One Downloader"</span>,
                     {'\n  '}
-                    <span className="str-key">"result"</span>:{' '}
-                    <span className="str">"Halo! Saya SnyderAI. Ada yang bisa dibantu?"</span>
+                    <span className="str-key">"platform"</span>:{' '}
+                    <span className="str">"tiktok"</span>
                     {'\n}'}
                   </pre>
                 )}
@@ -269,18 +268,18 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
 
       <div className="ticker-bar">
         <div className="ticker-track">
-          <span><i className="dot"></i> GET /api/status <b>200</b></span>
+          <span><i className="dot"></i> GET /api/downloader <b>200</b></span>
           <span><i className="dot"></i> GET /api/chat <b>200</b></span>
           <span><i className="dot"></i> GET /api/tools?action=sha256 <b>200</b></span>
-          <span><i className="dot"></i> GET /api/downloader <b>200</b></span>
+          <span><i className="dot"></i> GET /api/status <b>200</b></span>
           <span><i className="dot"></i> GET /api/music <b>200</b></span>
           <span><i className="dot"></i> GET /api/anime <b>200</b></span>
           <span><i className="dot"></i> GET /api/canvas <b>200</b></span>
           <span><i className="dot"></i> GET /api/random <b>200</b></span>
-          <span><i className="dot"></i> GET /api/status <b>200</b></span>
+          <span><i className="dot"></i> GET /api/downloader <b>200</b></span>
           <span><i className="dot"></i> GET /api/chat <b>200</b></span>
           <span><i className="dot"></i> GET /api/tools?action=sha256 <b>200</b></span>
-          <span><i className="dot"></i> GET /api/downloader <b>200</b></span>
+          <span><i className="dot"></i> GET /api/status <b>200</b></span>
         </div>
       </div>
 
@@ -299,8 +298,8 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
               <ServerIcon size={18} />
             </span>
             <CountUp target={99.9} suffix="%" />
-            <strong>Edge uptime</strong>
-            <p>Cloudflare Workers global network</p>
+            <strong>Global uptime</strong>
+            <p>Infrastruktur edge terdistribusi</p>
           </div>
           <div className="card stat-card reveal">
             <span className="stat-icon red-bg">
@@ -308,7 +307,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
             </span>
             <CountUp target={50} prefix="<" suffix="ms" />
             <strong>Avg latency</strong>
-            <p>Respons cepat tanpa cold-start berat</p>
+            <p>Respons instan tanpa delay berat</p>
           </div>
           <div className="card stat-card reveal">
             <span className="stat-icon amber-bg">
@@ -316,7 +315,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
             </span>
             <CountUp target={showcaseCats.length} />
             <strong>API categories</strong>
-            <p>Modular &amp; mudah ditambah fitur</p>
+            <p>Downloader, AI, Tools, Media &amp; lainnya</p>
           </div>
         </div>
       </section>
@@ -325,7 +324,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
         <div className="section-head-row">
           <div>
             <span className="eyebrow eyebrow-dash">API CATEGORIES</span>
-            <h2>Pilih kategori fitur</h2>
+            <h2>Fitur siap pakai</h2>
           </div>
           <a
             href="/endpoints"
@@ -355,7 +354,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
                   <span className="cat-sc-badge">{count} API</span>
                 </div>
                 <h3>{cat.name}</h3>
-                <p>Lihat &amp; uji endpoint kategori {cat.name} di playground.</p>
+                <p>Jelajahi &amp; uji langsung endpoint kategori {cat.name}.</p>
               </a>
             );
           })}
@@ -364,7 +363,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
 
       <section className="container advantages-section" id="advantages">
         <div className="adv-left">
-          <span className="eyebrow eyebrow-dash">SNYDER ADVANTAGES</span>
+          <span className="eyebrow eyebrow-dash">WHY SNYDERAPI</span>
           <h2>
             Built for speed,
             <br />
@@ -373,8 +372,8 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
             builders.
           </h2>
           <p>
-            Arsitektur modular berbasis Cloudflare Workers: tambah endpoint baru cukup
-            dengan satu file handler dan satu entri katalog.
+            Semua kebutuhan API untuk bot, website, dan aplikasi kamu tersedia dalam
+            satu portal dengan respons JSON yang bersih dan konsisten.
           </p>
           <a
             href="/endpoints"
@@ -389,20 +388,20 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
         <div className="adv-grid">
           <div className="card feature-card reveal">
             <span className="feat-icon purple-bg">&lt;/&gt;</span>
-            <h3>Plug-and-play routes</h3>
+            <h3>Clean JSON Output</h3>
             <p>
-              Setiap fitur terisolasi di <code>functions/api/</code> dengan helper{' '}
-              <code>fetchJson</code> &amp; <code>getParams</code> bawaan.
+              Format respons JSON terstruktur dan konsisten di setiap endpoint — mudah
+              diparsing di berbagai bahasa pemrograman.
             </p>
           </div>
           <div className="card feature-card reveal">
             <span className="feat-icon amber-bg">
               <BoltIcon size={18} />
             </span>
-            <h3>Zero cold-start edge</h3>
+            <h3>High-Speed Edge</h3>
             <p>
-              Dijalankan langsung di edge network Cloudflare dengan waktu respons di
-              bawah 50ms.
+              Dijalankan pada jaringan global berkecepatan tinggi dengan latensi rendah
+              untuk kebutuhan real-time.
             </p>
           </div>
           <div className="card feature-card reveal">
@@ -411,18 +410,18 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
             </span>
             <h3>Open CORS &amp; HTTPS</h3>
             <p>
-              Bisa langsung di-fetch dari frontend React, bot Node.js, Python, maupun
-              cURL tanpa konfigurasi rumit.
+              Bisa langsung dipanggil dari browser, frontend web, maupun backend server
+              tanpa hambatan CORS.
             </p>
           </div>
           <div className="card feature-card reveal">
             <span className="feat-icon green-bg">
               <CategoryIcon name="sparkles" size={18} />
             </span>
-            <h3>100% Free forever</h3>
+            <h3>100% Free, No API Key</h3>
             <p>
-              Tanpa kartu kredit, tanpa API key gate, dan dilengkapi live playground
-              interaktif untuk testing.
+              Tanpa registrasi akun, tanpa kartu kredit, dan tanpa API key — langsung
+              integrasikan ke project kamu.
             </p>
           </div>
         </div>
@@ -432,7 +431,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
         <span className="eyebrow center eyebrow-dash">PRICING · SINGLE TIER</span>
         <h2 className="center">No surprise invoices.</h2>
         <p className="sub center">
-          Gratis untuk developer, bot creator, dan project open-source.
+          Gratis untuk developer, bot creator, dan project komunitas.
         </p>
 
         <div className="pricing-card reveal">
@@ -443,7 +442,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
             </div>
             <span className="pill-free">FREE</span>
           </div>
-          <p className="pricing-desc">Akses penuh ke seluruh endpoint &amp; playground.</p>
+          <p className="pricing-desc">Akses penuh ke seluruh endpoint &amp; playground interaktif.</p>
 
           <div className="price-row">
             <span className="price">$0</span>
@@ -454,16 +453,16 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
 
           <ul className="pricing-list">
             <li>
-              <span className="tick">✓</span> Akses semua kategori endpoint aktif
+              <span className="tick">✓</span> All In One Media Downloader (TikTok, IG Reels, YT, FB, X)
             </li>
             <li>
-              <span className="tick">✓</span> Tanpa API key &amp; tanpa registrasi
+              <span className="tick">✓</span> Tanpa API key &amp; tanpa registrasi akun
             </li>
             <li>
               <span className="tick">✓</span> Live sandbox console dengan snippet multi-bahasa
             </li>
             <li>
-              <span className="tick">✓</span> Mendukung GET query &amp; POST JSON body
+              <span className="tick">✓</span> Mendukung HTTP GET &amp; POST JSON
             </li>
           </ul>
 
@@ -485,21 +484,21 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
         <div className="faq-list">
           <details className="faq-item" open>
             <summary>
-              Bagaimana cara menambah fitur/endpoint baru? <span className="chev">⌄</span>
+              Platform apa saja yang didukung All In One Downloader? <span className="chev">⌄</span>
             </summary>
             <p>
-              Buat file baru di <code>functions/api/nama.js</code> (bisa copy dari{' '}
-              <code>_template.js</code>), daftarkan di <code>functions/api/index.js</code>,
-              lalu tambahkan metadata-nya di <code>src/data/endpoints.js</code>.
+              Mendukung TikTok (Video HD No Watermark, Slideshow, Audio), Instagram
+              (Reels, Post, Carousel), YouTube, Facebook, X/Twitter, Threads, Pinterest,
+              dan SoundCloud dalam satu endpoint.
             </p>
           </details>
           <details className="faq-item">
             <summary>
-              Apakah perlu API key untuk memanggil endpoint? <span className="chev">⌄</span>
+              Apakah perlu API key atau pendaftaran? <span className="chev">⌄</span>
             </summary>
             <p>
               Tidak perlu. Semua endpoint publik langsung merespons JSON dengan header
-              CORS terbuka.
+              CORS terbuka dan tanpa autentikasi rumit.
             </p>
           </details>
           <details className="faq-item">
@@ -507,8 +506,8 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
               Bahasa pemrograman apa saja yang didukung? <span className="chev">⌄</span>
             </summary>
             <p>
-              Semua bahasa yang mendukung HTTP request: JavaScript/TypeScript, Python,
-              PHP, Go, Rust, maupun cURL di terminal.
+              Semua bahasa dan platform yang mendukung HTTP request: JavaScript/Node.js,
+              Python, PHP, Go, bot WhatsApp/Telegram, maupun cURL.
             </p>
           </details>
         </div>
@@ -516,9 +515,9 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
 
       <section className="container cta-section">
         <div className="cta-banner reveal">
-          <h2>Siap membangun sesuatu?</h2>
+          <h2>Siap integrasikan ke project-mu?</h2>
           <p>
-            Pilih endpoint, isi parameter, lalu eksekusi langsung dari browser tanpa
+            Pilih endpoint, isi parameter, lalu uji langsung dari browser tanpa
             install apa pun.
           </p>
           <div className="cta-buttons">
@@ -530,13 +529,11 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
               Buka Playground →
             </a>
             <a
-              href="https://github.com/adamdev20/SNYDERAPI"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="/endpoints?cat=Downloader"
               className="btn-ghost btn-lg"
+              onClick={(e) => handleGoTo(e, '/endpoints?cat=Downloader')}
             >
-              <MessageCircleIcon size={15} />
-              Source Repository
+              Coba All In One Downloader
             </a>
           </div>
         </div>

@@ -930,3 +930,234 @@ h2.center { font-size: clamp(1.9rem, 5vw, 2.25rem); text-align: center; letter-s
     justify-content: center;
   }
 }
+
+/* === Mobile Responsiveness & iOS Safari Safe-Area Polish === */
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.scroll-top {
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+  right: 14px;
+}
+
+#snyd-toast {
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  left: 14px;
+  right: 14px;
+  max-width: 420px;
+  margin-left: auto;
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding: 0 14px;
+  }
+
+  /* Compact, non-clipping mobile header */
+  .nav-inner {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .brand {
+    gap: 6px;
+  }
+  .brand-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+  .brand-text strong {
+    font-size: 0.82rem;
+  }
+  .brand-text small,
+  .badge-ver {
+    display: none !important;
+  }
+  .nav-pill {
+    padding: 3px;
+    gap: 2px;
+  }
+  .nav-pill a {
+    padding: 5px 8px;
+    font-size: 0.72rem;
+    gap: 4px;
+  }
+  .nav-pill a svg {
+    width: 13px;
+    height: 13px;
+  }
+  .btn-status-pill {
+    padding: 5px 8px;
+    font-size: 0.68rem;
+    gap: 5px;
+  }
+  .btn-status-pill .dot {
+    width: 6px;
+    height: 6px;
+  }
+
+  /* Hero & Terminal Card mobile spacing */
+  .hero-wrap {
+    padding: 22px 0 18px;
+  }
+  .hero {
+    gap: 22px;
+  }
+  .hero h1 {
+    font-size: clamp(1.85rem, 8.5vw, 2.4rem);
+  }
+  .hero-desc {
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+  .trust-row {
+    gap: 8px 12px;
+    font-size: 0.75rem;
+  }
+  .code-card {
+    padding: 12px;
+    border-radius: 16px;
+    font-size: 0.72rem;
+  }
+  .win-title {
+    font-size: 0.66rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 135px;
+  }
+  .code-tab {
+    padding: 4px 6px;
+    font-size: 0.68rem;
+  }
+  .copy-btn {
+    padding: 4px 7px;
+    font-size: 0.68rem;
+  }
+  .code-body {
+    font-size: 0.7rem;
+    min-height: 84px;
+  }
+  .code-response pre {
+    font-size: 0.7rem;
+  }
+
+  /* Stats & Sections */
+  .stats-section,
+  .categories-showcase,
+  .advantages-section,
+  .pricing-section,
+  .faq-section {
+    margin-bottom: 44px;
+  }
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .stat-card {
+    padding: 14px;
+  }
+  .stat-num {
+    font-size: 1.38rem;
+  }
+  .stat-card strong {
+    font-size: 0.86rem;
+  }
+  .stat-card p {
+    font-size: 0.74rem;
+  }
+
+  /* Horizontal swipeable category pills on mobile */
+  .cat-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    margin-right: -14px;
+    padding-right: 14px;
+  }
+  .cat-pills::-webkit-scrollbar {
+    display: none;
+  }
+  .cat-pill {
+    flex-shrink: 0;
+  }
+
+  /* Prevent iOS Safari zoom on input focus (16px minimum) */
+  .search-input,
+  .param-input,
+  .param-select {
+    font-size: 16px !important;
+  }
+
+  /* Endpoint cards & playground touch layout */
+  .ep-title {
+    font-size: 0.88rem;
+  }
+  .ep-path {
+    font-size: 0.72rem;
+  }
+  .ep-desc {
+    font-size: 0.78rem;
+  }
+  .step-row {
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .step-num {
+    width: 22px;
+    height: 22px;
+    font-size: 0.7rem;
+  }
+  .url-preview {
+    font-size: 0.7rem;
+    padding: 7px 9px;
+  }
+  .response-box {
+    padding: 10px;
+    font-size: 0.72rem;
+    max-height: 260px;
+  }
+  .response-meta {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .code-pre {
+    padding: 10px;
+    font-size: 0.7rem;
+  }
+
+  /* Safe bottom clearance above iOS Safari floating toolbar */
+  .footer {
+    padding: 26px 0 calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+  .scroll-top {
+    width: 34px;
+    height: 34px;
+    font-size: 0.85rem;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    right: 12px;
+    opacity: 0.92;
+  }
+}
+
+/* Extra narrow devices (<= 360px) */
+@media (max-width: 360px) {
+  .brand-text strong {
+    font-size: 0.76rem;
+  }
+  .nav-pill a {
+    padding: 4px 6px;
+    font-size: 0.68rem;
+  }
+  .nav-pill a svg {
+    display: none;
+  }
+  .btn-status-pill {
+    padding: 4px 6px;
+    font-size: 0.64rem;
+  }
+}

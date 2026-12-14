@@ -1,8 +1,8 @@
 export const CATEGORIES = [
   { id: 'All', name: 'Semua', color: '#ef4444', soft: 'rgba(239,68,68,0.15)', icon: 'grid' },
-  { id: 'Tools', name: 'Tools', color: '#f97316', soft: 'rgba(249,115,22,0.15)', icon: 'wrench' },
-  { id: 'AI', name: 'AI', color: '#ef4444', soft: 'rgba(239,68,68,0.15)', icon: 'bot' },
   { id: 'Downloader', name: 'Downloader', color: '#a855f7', soft: 'rgba(168,85,247,0.15)', icon: 'download' },
+  { id: 'AI', name: 'AI', color: '#ef4444', soft: 'rgba(239,68,68,0.15)', icon: 'bot' },
+  { id: 'Tools', name: 'Tools', color: '#f97316', soft: 'rgba(249,115,22,0.15)', icon: 'wrench' },
   { id: 'Anime', name: 'Anime', color: '#ec4899', soft: 'rgba(236,72,153,0.15)', icon: 'sparkles' },
   { id: 'Canvas', name: 'Canvas', color: '#10b981', soft: 'rgba(16,185,129,0.15)', icon: 'palette' },
   { id: 'Random', name: 'Random', color: '#eab308', soft: 'rgba(234,179,8,0.15)', icon: 'shuffle' }
@@ -10,36 +10,28 @@ export const CATEGORIES = [
 
 export const ENDPOINTS = [
   {
-    id: 'status-health',
-    category: 'Tools',
+    id: 'all-in-one-downloader',
+    category: 'Downloader',
     method: 'GET',
-    name: 'System Health & Uptime',
-    path: '/api/status',
-    description: 'Cek status server, versi API, uptime proses, dan timestamp real-time.',
-    params: []
-  },
-  {
-    id: 'tools-utility',
-    category: 'Tools',
-    method: 'GET',
-    name: 'Developer Utilities (Hash, Base64, IP, UUID)',
-    path: '/api/tools',
-    description: 'Utilitas cepat untuk hashing SHA-256/MD5, encoding Base64, cek IP client, atau generate UUID v4.',
+    name: 'All In One Downloader',
+    path: '/api/downloader',
+    description:
+      'Unduh video HD tanpa watermark, foto carousel, dan audio MP3 dari TikTok, Instagram Reels/Post, YouTube, Facebook, X/Twitter, Threads, Pinterest, dan SoundCloud.',
     params: [
       {
-        name: 'action',
-        type: 'string',
+        name: 'url',
+        type: 'url',
         required: true,
-        defaultValue: 'sha256',
-        options: ['sha256', 'md5', 'base64', 'ip', 'uuid'],
-        helper: 'Pilih mode utilitas: sha256, md5, base64, ip, atau uuid.'
+        defaultValue: 'https://vt.tiktok.com/ZS2x9a9d',
+        helper: 'Tempel tautan publik TikTok, Instagram Reels/Post, YouTube, Facebook, X, atau Pinterest.'
       },
       {
-        name: 'text',
+        name: 'type',
         type: 'string',
         required: false,
-        defaultValue: 'SnyderAPI',
-        helper: 'Teks input yang akan diproses (dipakai untuk sha256, md5, dan base64).'
+        defaultValue: 'auto',
+        options: ['auto', 'video', 'audio'],
+        helper: 'Mode output media: auto (semua format), video, atau audio (MP3).'
       }
     ]
   },
@@ -85,19 +77,36 @@ export const ENDPOINTS = [
     ]
   },
   {
-    id: 'media-downloader',
-    category: 'Downloader',
+    id: 'status-health',
+    category: 'Tools',
     method: 'GET',
-    name: 'Universal Media Downloader',
-    path: '/api/downloader',
-    description: 'Ekstrak informasi unduhan media HD dari tautan TikTok dan platform populer lainnya.',
+    name: 'System Health & Uptime',
+    path: '/api/status',
+    description: 'Cek status operasional server, versi API, uptime, dan timestamp real-time.',
+    params: []
+  },
+  {
+    id: 'tools-utility',
+    category: 'Tools',
+    method: 'GET',
+    name: 'Developer Utilities (Hash, Base64, IP, UUID)',
+    path: '/api/tools',
+    description: 'Utilitas cepat untuk hashing SHA-256/MD5, encoding Base64, cek IP client, atau generate UUID v4.',
     params: [
       {
-        name: 'url',
-        type: 'url',
+        name: 'action',
+        type: 'string',
         required: true,
-        defaultValue: 'https://vt.tiktok.com/ZS2x9a9d',
-        helper: 'URL video atau media publik yang ingin diambil.'
+        defaultValue: 'sha256',
+        options: ['sha256', 'md5', 'base64', 'ip', 'uuid'],
+        helper: 'Pilih mode utilitas: sha256, md5, base64, ip, atau uuid.'
+      },
+      {
+        name: 'text',
+        type: 'string',
+        required: false,
+        defaultValue: 'SnyderAPI',
+        helper: 'Teks input yang akan diproses (dipakai untuk sha256, md5, dan base64).'
       }
     ]
   },
