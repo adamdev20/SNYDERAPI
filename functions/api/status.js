@@ -1,4 +1,5 @@
 import { jsonResponse, optionsResponse } from './_utils.js';
+import { API_ROUTES } from './index.js';
 
 const BOOT_TIME = Date.now();
 
@@ -10,9 +11,10 @@ export const onRequestGet = () => {
     service: 'SnyderAPI',
     domain: 'api.adamsnyder.my.id',
     version: '2.0.0',
-    timestamp: new Date().toISOString(),
+    runtime: 'Cloudflare Workers',
+    total_endpoints: Object.keys(API_ROUTES).length,
     uptime_seconds: Math.round((Date.now() - BOOT_TIME) / 1000),
-    runtime: 'Cloudflare Pages Functions',
+    timestamp: new Date().toISOString(),
     operational: true
   });
 };

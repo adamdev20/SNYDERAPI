@@ -3,11 +3,10 @@ import {
   TerminalIcon,
   HomeIcon,
   LayersIcon,
-  ActivityIcon,
-  ShieldCheckIcon
+  ActivityIcon
 } from './Icons.jsx';
 
-export default function Navbar({ route, navigate, onPingLive }) {
+export default function Navbar({ route, navigate, onPingLive, liveStatus }) {
   const isEndpoints = route === '/endpoints';
 
   const handleLink = (e, to) => {
@@ -20,50 +19,46 @@ export default function Navbar({ route, navigate, onPingLive }) {
       <div className="nav-inner">
         <a href="/" className="brand" onClick={(e) => handleLink(e, '/')}>
           <span className="brand-icon">
-            <TerminalIcon size={18} />
+            <TerminalIcon size={17} />
           </span>
           <span className="brand-text">
             <strong>SnyderAPI</strong>
-            <small>Docs &amp; Playground</small>
+            <small>api.adamsnyder.my.id</small>
           </span>
           <span className="badge-ver">v2.0</span>
         </a>
 
-        <nav className="nav-pill">
+        <nav className="nav-pill" aria-label="Main navigation">
           <a
             href="/"
             className={!isEndpoints ? 'active' : ''}
             onClick={(e) => handleLink(e, '/')}
           >
-            <HomeIcon size={15} />
-            Home
+            <HomeIcon size={14} />
+            <span>Home</span>
           </a>
           <a
             href="/endpoints"
             className={isEndpoints ? 'active' : ''}
             onClick={(e) => handleLink(e, '/endpoints')}
           >
-            <LayersIcon size={15} />
-            Endpoints
+            <LayersIcon size={14} />
+            <span>Endpoints</span>
           </a>
         </nav>
 
         <div className="nav-actions">
-          {isEndpoints ? (
-            <a href="/" className="btn-primary" onClick={(e) => handleLink(e, '/')}>
-              Home
-            </a>
-          ) : (
-            <>
-              <button type="button" className="btn-primary" onClick={onPingLive}>
-                <ActivityIcon size={14} />
-                Live Status
-              </button>
-              <a href="#faq" className="icon-btn" title="Security &amp; Status">
-                <ShieldCheckIcon size={16} />
-              </a>
-            </>
-          )}
+          <button
+            type="button"
+            className="btn-status-pill"
+            onClick={onPingLive}
+            title="Cek status live /api/status"
+          >
+            <span className="dot"></span>
+            <span className="status-label">
+              {liveStatus ? `${liveStatus.ms}ms` : 'Ping API'}
+            </span>
+          </button>
         </div>
       </div>
     </header>

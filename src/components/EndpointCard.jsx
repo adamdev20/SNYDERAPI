@@ -16,16 +16,19 @@ function getDisplayOrigin() {
 }
 
 export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
-  const [paramValues, setParamValues] = useState(() => {
+  const initialValues = useMemo(() => {
     const init = {};
     ep.params.forEach((p) => {
       init[p.name] = p.defaultValue ?? '';
     });
     return init;
-  });
+  }, [ep.params]);
+
+  const [paramValues, setParamValues] = useState(initialValues);
   const [lang, setLang] = useState('js');
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedResp, setCopiedResp] = useState(false);
   const [loading, setLoading] = useState(false);
   const [responseState, setResponseState] = useState(null);
 
@@ -47,16 +50,24 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
 
   const snippet = useMemo(() => {
     if (lang === 'curl') {
-      return `curl -X GET "${fullUrl}" \\\n  -H "Accept: application/json"`;
+      return `curl -s "${fullUrl}" \\\n  -H "Accept: application/json"`;
+    }
+    if (lang === 'py') {
+      return `import requests\n\nres = requests.get("${fullUrl}")\nprint(res.json())`;
     }
     if (lang === 'php') {
-      return `<?php\n$res = file_get_contents("${fullUrl}");\necho $res;`;
+      return `<?php\n$res = file_get_contents("${fullUrl}");\n$data = json_decode($res, true);\nprint_r($data);`;
     }
-    return `const res = await fetch("${localPath}");\nconst data = await res.json();\nconsole.log(data);`;
-  }, [lang, fullUrl, localPath]);
+    return `const res = await fetch("${fullUrl}");\nconst data = await res.json();\nconsole.log(data);`;
+  }, [lang, fullUrl]);
 
   const handleParamChange = (name, value) => {
     setParamValues((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleResetParams = () => {
+    setParamValues(initialValues);
+    onToast('Parameter di-reset ke default');
   };
 
   const handleCopyUrl = () => {
@@ -73,20 +84,41 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
     setTimeout(() => setCopiedCode(false), 1500);
   };
 
+  const handleCopyResp = () => {
+    if (!responseState?.body) return;
+    navigator.clipboard?.writeText(responseState.body);
+    setCopiedResp(true);
+    onToast('JSON response disalin');
+    setTimeout(() => setCopiedResp(false), 1500);
+  };
+
   const handleExecute = async () => {
     setLoading(true);
-    setResponseState({ meta: '...', body: 'Mengirim request...' });
+    setResponseState({ ok: true, meta: '...', body: 'Mengirim request...' });
     const t0 = performance.now();
     try {
-      const res = await fetch(localPath);
-      const data = await res.json();
+      const res = await fetch(localPath, {
+        headers: { Accept: 'application/json' }
+      });
+      const rawText = await res.text();
       const ms = Math.round(performance.now() - t0);
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        const preview = rawText.trim().slice(0, 120);
+        throw new Error(
+          `Server mengembalikan non-JSON (HTTP ${res.status}). Preview: ${preview}`
+        );
+      }
       setResponseState({
-        meta: `${res.status} OK · ${ms}ms`,
+        ok: res.ok && data?.status !== false,
+        meta: `${res.status} ${res.ok ? 'OK' : 'ERR'} · ${ms}ms`,
         body: JSON.stringify(data, null, 2)
       });
     } catch (err) {
       setResponseState({
+        ok: false,
         meta: 'ERROR',
         body: JSON.stringify({ status: false, error: err.message }, null, 2)
       });
@@ -117,21 +149,32 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
             <div className="step-num">1</div>
             <div className="step-content">
               <div className="step-title">
-                Request <small>· JSON output</small>
+                Request URL <small>· JSON output</small>
               </div>
               <div className="url-bar">
                 <div className="url-preview">
-                  <span className="get-tag">GET</span>
+                  <span className="get-tag">{ep.method}</span>
                   <span>{fullUrl}</span>
                 </div>
-                <button
-                  type="button"
-                  className={`btn-copy-url ${copiedUrl ? 'copied' : ''}`}
-                  onClick={handleCopyUrl}
-                >
-                  {copiedUrl ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
-                  {copiedUrl ? 'Tersalin' : 'Salin URL'}
-                </button>
+                <div className="url-actions">
+                  <button
+                    type="button"
+                    className={`btn-copy-url ${copiedUrl ? 'copied' : ''}`}
+                    onClick={handleCopyUrl}
+                  >
+                    {copiedUrl ? <CheckIcon size={14} /> : <CopyIcon size={14} />}
+                    {copiedUrl ? 'Tersalin' : 'Salin URL'}
+                  </button>
+                  <a
+                    href={localPath}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-copy-url"
+                    title="Buka response JSON di tab baru"
+                  >
+                    Buka ↗
+                  </a>
+                </div>
               </div>
             </div>
           </div>
@@ -139,8 +182,19 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
           <div className="step-row">
             <div className="step-num">2</div>
             <div className="step-content">
-              <div className="step-title">
-                Parameter <small>· {ep.params.length} field</small>
+              <div className="step-title-row">
+                <div className="step-title" style={{ marginBottom: 0 }}>
+                  Parameter <small>· {ep.params.length} field</small>
+                </div>
+                {ep.params.length > 0 && (
+                  <button
+                    type="button"
+                    className="btn-reset-mini"
+                    onClick={handleResetParams}
+                  >
+                    Reset default
+                  </button>
+                )}
               </div>
 
               {ep.params.length > 0 ? (
@@ -149,7 +203,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
                     <div className="param-head">
                       <label className="param-name" htmlFor={`inp_${ep.id}_${p.name}`}>
                         {p.name}
-                        {p.required ? ' *' : ''}
+                        {p.required && <span className="req-tag">required</span>}
                       </label>
                       <span className="param-type">{p.type || 'string'}</span>
                     </div>
@@ -172,6 +226,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
                         id={`inp_${ep.id}_${p.name}`}
                         className="param-input"
                         value={paramValues[p.name] ?? ''}
+                        placeholder={p.defaultValue || `Masukkan ${p.name}...`}
                         onChange={(e) => handleParamChange(p.name, e.target.value)}
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') handleExecute();
@@ -184,7 +239,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
                 ))
               ) : (
                 <div className="empty-cat" style={{ marginBottom: '10px' }}>
-                  Tanpa parameter. Langsung eksekusi.
+                  Tanpa parameter. Langsung klik tombol di bawah untuk eksekusi.
                 </div>
               )}
 
@@ -205,7 +260,27 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
                 <div className="response-box">
                   <div className="response-meta">
                     <span>LIVE RESPONSE</span>
-                    <span className="method-badge">{responseState.meta}</span>
+                    <div className="resp-actions">
+                      <span
+                        className={`method-badge ${responseState.ok ? '' : 'err-badge'}`}
+                      >
+                        {responseState.meta}
+                      </span>
+                      <button
+                        type="button"
+                        className="resp-mini-btn"
+                        onClick={handleCopyResp}
+                      >
+                        {copiedResp ? 'Copied' : 'Copy'}
+                      </button>
+                      <button
+                        type="button"
+                        className="resp-mini-btn"
+                        onClick={() => setResponseState(null)}
+                      >
+                        Clear
+                      </button>
+                    </div>
                   </div>
                   <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                     {responseState.body}
@@ -222,8 +297,9 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
               <div className="code-tabs">
                 {[
                   { id: 'js', label: 'fetch.js' },
-                  { id: 'curl', label: 'curl' },
-                  { id: 'php', label: 'php' }
+                  { id: 'curl', label: 'cURL' },
+                  { id: 'py', label: 'Python' },
+                  { id: 'php', label: 'PHP' }
                 ].map((t) => (
                   <button
                     key={t.id}

@@ -1,14 +1,6 @@
 # SnyderAPI
 
-Portal REST API serverless gratis di **https://api.adamsnyder.my.id** — dibangun dengan **React + Vite + Cloudflare Pages Functions**, tanpa API key, tanpa biaya, dan siap deploy tanpa drama.
-
----
-
-## Tujuan & Prinsip Arsitektur
-
-- **Modular & Easy Development:** UI terpisah menjadi komponen kecil di `src/components/`, halaman di `src/pages/`, katalog di `src/data/endpoints.js`, dan handler API di `functions/api/`.
-- **Obsidian & Crimson UI:** Tema gelap-merah dengan ikon inline SVG (tanpa emoji) dan playground langsung di browser.
-- **Zero-Drama Cloudflare Pages:** Menggunakan Web Standard APIs (`fetch`, `Request`, `Response`, `crypto.subtle`) sehingga tidak butuh flag kompatibilitas Node atau konfigurasi rumit.
+Portal REST API serverless gratis di **https://api.adamsnyder.my.id** — dibangun dengan **React + Vite + Cloudflare Workers & Static Assets**, modular dan siap ditambah fitur baru kapan saja.
 
 ---
 
@@ -16,9 +8,13 @@ Portal REST API serverless gratis di **https://api.adamsnyder.my.id** — dibang
 
 ```text
 snyder-api/
+├── worker/
+│   └── index.js             # Entrypoint Cloudflare Worker (router /api/* & SPA fallback)
 ├── functions/
 │   └── api/
-│       ├── _utils.js        # Helper JSON, CORS, SHA-256, MD5 (Web Standard)
+│       ├── index.js         # Pusat registrasi semua route API (1 baris per fitur)
+│       ├── _utils.js        # Helper JSON, CORS, getParams, fetchJson, SHA-256, MD5
+│       ├── _template.js     # Template boilerplate untuk fitur baru
 │       ├── status.js        # GET /api/status
 │       ├── tools.js         # GET /api/tools?action=sha256|md5|base64|ip|uuid&text=...
 │       ├── chat.js          # GET /api/chat?text=...
@@ -27,51 +23,50 @@ snyder-api/
 │       ├── anime.js         # GET /api/anime
 │       ├── canvas.js        # GET /api/canvas?text=...&theme=...
 │       └── random.js        # GET /api/random?length=...
-├── public/
-│   └── _redirects           # SPA routing fallback (/* /index.html 200)
 ├── src/
 │   ├── components/          # Navbar, Footer, EndpointCard, Toast, Icons
 │   ├── data/
-│   │   └── endpoints.js     # Katalog CATEGORIES & ENDPOINTS
+│   │   └── endpoints.js     # Katalog CATEGORIES & ENDPOINTS untuk UI Playground
 │   ├── pages/               # HomePage & EndpointsPage
 │   ├── styles/
 │   │   └── global.css       # Tema Obsidian & Crimson
 │   ├── App.jsx
 │   └── main.jsx
+├── wrangler.jsonc           # Konfigurasi Cloudflare Workers + Static Assets (./dist)
 ├── index.html
 ├── vite.config.js
-├── package.json
-└── README.md
+└── package.json
 ```
 
 ---
 
-## Cara Menambah Endpoint Baru
+## Cara Menambah Fitur / Endpoint Baru (3 Langkah)
 
-1. **Buat handler API** di `functions/api/nama-endpoint.js`:
+1. **Buat file handler** di `functions/api/nama-fitur.js` (bisa copy dari `functions/api/_template.js`):
    ```js
-   import { jsonResponse, optionsResponse } from './_utils.js';
+   import { jsonResponse, errorResponse, optionsResponse, getParams, fetchJson } from './_utils.js';
 
    export const onRequestOptions = () => optionsResponse();
 
-   export const onRequestGet = ({ request }) => {
-     const url = new URL(request.url);
-     const q = url.searchParams.get('q') || 'default';
+   export const onRequestGet = async ({ request, env }) => {
+     const { q } = await getParams(request);
+     if (!q) return errorResponse('Parameter q wajib diisi', 400);
+
      return jsonResponse({ status: true, result: q });
    };
    ```
-2. **Daftarkan ke katalog** di `src/data/endpoints.js` dengan menambahkan object baru pada array `ENDPOINTS`.
+2. **Daftarkan 1 baris** di `functions/api/index.js`:
+   ```js
+   import * as namafitur from './nama-fitur.js';
+   // tambahkan namafitur ke dalam API_ROUTES
+   ```
+3. **Tambahkan ke katalog UI** di `src/data/endpoints.js` pada array `ENDPOINTS` agar langsung muncul di halaman `/endpoints` dan bisa dites di playground.
 
 ---
 
-## Konfigurasi Deploy di Cloudflare Pages
-
-Pada **Cloudflare Dashboard → Workers & Pages → Settings → Builds & deployments**:
+## Pengaturan Build Cloudflare Workers
 
 | Pengaturan | Nilai |
 |---|---|
-| **Framework preset** | `Vite` |
 | **Build command** | `npm run build` |
-| **Build output directory** | `dist` |
-
-Folder `functions/` otomatis terdeteksi oleh Cloudflare Pages dan langsung aktif pada route `/api/*`.
+| **Deploy command** | `npx wrangler deploy` |

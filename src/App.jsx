@@ -25,7 +25,7 @@ export default function App() {
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => {
       setToast((prev) => ({ ...prev, visible: false }));
-    }, 2200);
+    }, 2400);
   }, []);
 
   const navigate = useCallback((to) => {
@@ -46,11 +46,19 @@ export default function App() {
   const pingLive = useCallback(async () => {
     const start = performance.now();
     try {
-      const res = await fetch('/api/status');
-      const data = await res.json();
+      const res = await fetch('/api/status', {
+        headers: { Accept: 'application/json' }
+      });
+      const rawText = await res.text();
       const ms = Math.round(performance.now() - start);
+      let data;
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        throw new Error(`Response bukan JSON (HTTP ${res.status})`);
+      }
       setLiveStatus({ data, ms });
-      showToast(`Live /api/status: 200 OK (${ms}ms)`);
+      showToast(`Live /api/status: ${res.status} OK (${ms}ms)`);
     } catch (e) {
       showToast('Gagal fetch /api/status: ' + e.message);
     }
@@ -60,7 +68,12 @@ export default function App() {
 
   return (
     <>
-      <Navbar route={loc.route} navigate={navigate} onPingLive={pingLive} />
+      <Navbar
+        route={loc.route}
+        navigate={navigate}
+        onPingLive={pingLive}
+        liveStatus={liveStatus}
+      />
 
       {isEndpoints ? (
         <EndpointsPage initialCat={loc.cat} onToast={showToast} />

@@ -1,17 +1,29 @@
 export const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Accept'
+  'Access-Control-Allow-Headers': 'Content-Type, Accept, Authorization'
 };
 
 export function jsonResponse(payload, status = 200) {
-  return new Response(JSON.stringify(payload), {
+  return new Response(JSON.stringify(payload, null, 2), {
     status,
     headers: {
       ...CORS_HEADERS,
-      'Content-Type': 'application/json; charset=utf-8'
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store'
     }
   });
+}
+
+export function errorResponse(message, status = 400, extra = {}) {
+  return jsonResponse(
+    {
+      status: false,
+      error: message,
+      ...extra
+    },
+    status
+  );
 }
 
 export function optionsResponse() {
@@ -19,6 +31,62 @@ export function optionsResponse() {
     status: 204,
     headers: CORS_HEADERS
   });
+}
+
+/**
+ * Ambil parameter dari Query String (?key=val) maupun JSON Body (POST)
+ */
+export async function getParams(request) {
+  const url = new URL(request.url);
+  const params = Object.fromEntries(url.searchParams.entries());
+
+  if (request.method === 'POST') {
+    const contentType = request.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      try {
+        const body = await request.json();
+        if (body && typeof body === 'object') {
+          Object.assign(params, body);
+        }
+      } catch {
+        // Abaikan jika body bukan JSON valid
+      }
+    }
+  }
+
+  return params;
+}
+
+/**
+ * Fetch wrapper dengan timeout & User-Agent siap pakai untuk scraper/API eksternal
+ */
+export async function fetchJson(targetUrl, options = {}, timeoutMs = 10000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetch(targetUrl, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'SnyderAPI/2.0 (+https://api.adamsnyder.my.id)',
+        Accept: 'application/json, text/plain, */*',
+        ...(options.headers || {})
+      }
+    });
+
+    const text = await res.text();
+    let data = null;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = text;
+    }
+
+    return { ok: res.ok, status: res.status, data };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function sha256Hex(text) {
@@ -29,7 +97,7 @@ export async function sha256Hex(text) {
     .join('');
 }
 
-// Pure Web-Standard MD5 (tanpa ketergantungan node:crypto)
+// Pure Web-Standard MD5 (kompatibel penuh di Cloudflare Workers)
 export function md5Hex(input) {
   const str = unescape(encodeURIComponent(input));
   const x = [];
@@ -60,7 +128,11 @@ export function md5Hex(input) {
   const ii = (a0, b0, c0, d0, x0, s, t) => cmn(c0 ^ (b0 | ~d0), a0, b0, x0, s, t);
 
   for (let i = 0; i < x.length; i += 16) {
-    const oa = a, ob = b, oc = c, od = d;
+    const oa = a;
+    const ob = b;
+    const oc = c;
+    const od = d;
+
     a = ff(a, b, c, d, x[i + 0] || 0, 7, -680876936);
     d = ff(d, a, b, c, x[i + 1] || 0, 12, -389564586);
     c = ff(c, d, a, b, x[i + 2] || 0, 17, 606105819);

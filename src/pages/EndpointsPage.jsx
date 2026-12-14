@@ -13,8 +13,13 @@ export default function EndpointsPage({ initialCat = 'All', onToast }) {
     CATEGORIES.some((c) => c.id === initialCat) ? initialCat : 'All'
   );
   const [query, setQuery] = useState('');
-  const [openCats, setOpenCats] = useState(() => new Set());
-  const [openEps, setOpenEps] = useState(() => new Set());
+  const [openCats, setOpenCats] = useState(() => {
+    const firstCat = CATEGORIES.find((c) => c.id !== 'All');
+    return firstCat ? new Set([firstCat.id]) : new Set();
+  });
+  const [openEps, setOpenEps] = useState(() => {
+    return ENDPOINTS.length > 0 ? new Set([ENDPOINTS[0].id]) : new Set();
+  });
   const searchRef = useRef(null);
 
   useEffect(() => {
@@ -74,6 +79,15 @@ export default function EndpointsPage({ initialCat = 'All', onToast }) {
     });
   };
 
+  const expandAllCats = () => {
+    const allIds = CATEGORIES.filter((c) => c.id !== 'All').map((c) => c.id);
+    setOpenCats(new Set(allIds));
+  };
+
+  const collapseAllCats = () => {
+    setOpenCats(new Set());
+  };
+
   const clearSearch = () => {
     setQuery('');
     searchRef.current?.focus();
@@ -86,16 +100,33 @@ export default function EndpointsPage({ initialCat = 'All', onToast }) {
     return filtered.some((e) => e.category === c.id);
   });
 
+  const allExpanded =
+    catsToShow.length > 0 && catsToShow.every((c) => openCats.has(c.id));
+
   return (
     <main className="container">
       <section className="catalog-header">
-        <span className="eyebrow eyebrow-dash">ENDPOINT CATALOG</span>
-        <h1>Jelajahi API</h1>
-        <p className="catalog-sub">
-          <strong>{ENDPOINTS.length}</strong> endpoint aktif di{' '}
-          <strong>{totalCategories}</strong> kategori. Pilih endpoint, isi parameter, lalu
-          eksekusi langsung dari browser.
-        </p>
+        <div className="catalog-top-row">
+          <div>
+            <span className="eyebrow eyebrow-dash">ENDPOINT CATALOG</span>
+            <h1>Jelajahi &amp; Uji API</h1>
+            <p className="catalog-sub">
+              <strong>{ENDPOINTS.length}</strong> endpoint aktif di{' '}
+              <strong>{totalCategories}</strong> kategori. Pilih endpoint, isi parameter,
+              lalu eksekusi langsung dari browser.
+            </p>
+          </div>
+
+          {activeCat === 'All' && !q && (
+            <button
+              type="button"
+              className="btn-secondary btn-sm"
+              onClick={allExpanded ? collapseAllCats : expandAllCats}
+            >
+              {allExpanded ? 'Tutup Semua' : 'Buka Semua'}
+            </button>
+          )}
+        </div>
 
         <div className="search-wrap">
           <SearchIcon size={17} />
@@ -104,7 +135,7 @@ export default function EndpointsPage({ initialCat = 'All', onToast }) {
             className="search-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari nama, path, atau deskripsi endpoint..."
+            placeholder="Cari nama, path (/api/...), atau deskripsi endpoint..."
           />
           {query && (
             <button
@@ -132,7 +163,7 @@ export default function EndpointsPage({ initialCat = 'All', onToast }) {
                 className={`cat-pill ${activeCat === cat.id ? 'active' : ''}`}
                 onClick={() => setActiveCat(cat.id)}
               >
-                <CategoryIcon name={cat.icon} size={16} />
+                <CategoryIcon name={cat.icon} size={15} />
                 <span>{cat.name}</span>
                 <span className="cat-count">{count}</span>
               </button>
@@ -141,7 +172,7 @@ export default function EndpointsPage({ initialCat = 'All', onToast }) {
         </div>
       </section>
 
-      <section style={{ paddingBottom: '48px' }}>
+      <section style={{ paddingBottom: '56px' }}>
         {activeCat !== 'All' ? (
           filtered.length > 0 ? (
             <div className="ep-direct-list">
@@ -205,7 +236,7 @@ export default function EndpointsPage({ initialCat = 'All', onToast }) {
                     </span>
                     <span>
                       <span className="cat-title">{cat.name}</span>
-                      <span className="cat-sub">{eps.length} endpoint</span>
+                      <span className="cat-sub">{eps.length} endpoint tersedia</span>
                     </span>
                   </span>
                   <span className="cat-head-right">

@@ -1,50 +1,69 @@
-import * as status from '../functions/api/status.js';
-import * as tools from '../functions/api/tools.js';
-import * as chat from '../functions/api/chat.js';
-import * as music from '../functions/api/music.js';
-import * as downloader from '../functions/api/downloader.js';
-import * as anime from '../functions/api/anime.js';
-import * as canvas from '../functions/api/canvas.js';
-import * as random from '../functions/api/random.js';
-import { jsonResponse } from '../functions/api/_utils.js';
+import { API_ROUTES } from '../functions/api/index.js';
+import { jsonResponse, errorResponse } from '../functions/api/_utils.js';
 
-const API_ROUTES = { status, tools, chat, music, downloader, anime, canvas, random };
+function resolveHandler(mod, method) {
+  if (method === 'OPTIONS') {
+    return mod.onRequestOptions || mod.onRequest || null;
+  }
+  if (method === 'POST') {
+    return mod.onRequestPost || mod.onRequestGet || mod.onRequest || null;
+  }
+  if (method === 'GET') {
+    return mod.onRequestGet || mod.onRequest || null;
+  }
+  return mod.onRequest || null;
+}
 
 export default {
-async fetch(request, env, ctx) {
-const url = new URL(request.url);
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
 
-if (url.pathname.startsWith('/api/')) {
-  const slug = url.pathname.replace(/^\/api\//, '').replace(/\/+$/, '');
-  const mod = API_ROUTES[slug];
-  if (!mod) return jsonResponse({ status: false, error: `Endpoint /api/${slug} tidak ditemukan` }, 404);
+    // 1. Handle semua request /api/*
+    if (url.pathname.startsWith('/api')) {
+      const slug = url.pathname.replace(/^\/api\/?/, '').replace(/\/+$/, '');
 
-  const method = request.method.toUpperCase();
-  const handler =
-    (method === 'OPTIONS' && (mod.onRequestOptions
-  mod.onRequest)) 
-    (method === 'POST' && (mod.onRequestPost
-  mod.onRequest)) 
-    (method === 'GET' && (mod.onRequestGet
-  mod.onRequest)) 
-    mod.onRequest;
+      // Root /api -> daftar semua endpoint aktif
+      if (!slug) {
+        return jsonResponse({
+          status: true,
+          service: 'SnyderAPI',
+          version: '2.0.0',
+          endpoints: Object.keys(API_ROUTES).map((key) => `/api/${key}`)
+        });
+      }
 
-  if (!handler) return jsonResponse({ status: false, error:
- Method ${method} tidak diizinkan 
-}, 405);
+      const mod = API_ROUTES[slug];
+      if (!mod) {
+        return errorResponse(`Endpoint /api/${slug} tidak ditemukan`, 404, {
+          available_endpoints: Object.keys(API_ROUTES).map((key) => `/api/${key}`)
+        });
+      }
 
-  return handler({
-    request,
-    env,
-    params: {},
-    waitUntil: ctx.waitUntil.bind(ctx),
-    next: () => env.ASSETS.fetch(request)
-  });
-}
+      const handler = resolveHandler(mod, request.method.toUpperCase());
+      if (!handler) {
+        return errorResponse(`Method ${request.method} tidak didukung pada /api/${slug}`, 405);
+      }
 
-const assetResponse = await env.ASSETS.fetch(request);
-if (assetResponse.status !== 404) return assetResponse;
+      try {
+        return await handler({
+          request,
+          env,
+          params: {},
+          waitUntil: ctx.waitUntil.bind(ctx),
+          next: () => env.ASSETS.fetch(request)
+        });
+      } catch (err) {
+        return errorResponse(err?.message || 'Internal Server Error', 500);
+      }
+    }
 
-return env.ASSETS.fetch(new Request(new URL('/index.html', url.origin).toString(), request));
-}
+    // 2. Serve static asset dari dist/ atau fallback SPA ke /index.html
+    const assetResponse = await env.ASSETS.fetch(request);
+    if (assetResponse.status !== 404) {
+      return assetResponse;
+    }
+
+    const indexUrl = new URL('/index.html', url.origin);
+    return env.ASSETS.fetch(new Request(indexUrl.toString(), request));
+  }
 };
