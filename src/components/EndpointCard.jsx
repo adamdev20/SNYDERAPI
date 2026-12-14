@@ -7,6 +7,12 @@ import {
 } from './Icons.jsx';
 import { copyText } from '../utils/clipboard.js';
 
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes < 0) return '—';
+  if (bytes < 1024) return `${bytes} B`;
+  return `${(bytes / 1024).toFixed(bytes < 10240 ? 1 : 0)} KB`;
+}
+
 function getDisplayOrigin() {
   if (typeof window === 'undefined') return 'https://api.adamsnyder.my.id';
   const { origin, protocol } = window.location;
@@ -30,6 +36,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedResp, setCopiedResp] = useState(false);
+  const [showIntegration, setShowIntegration] = useState(false);
   const [loading, setLoading] = useState(false);
   const [responseState, setResponseState] = useState(null);
   const feedbackTimers = useRef({});
@@ -37,6 +44,10 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
   useEffect(() => () => {
     Object.values(feedbackTimers.current).forEach((timer) => window.clearTimeout(timer));
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) setShowIntegration(false);
+  }, [isOpen]);
 
   const showCopied = (key, setter) => {
     setter(true);
@@ -72,7 +83,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
     if (lang === 'php') {
       return `<?php\n$res = file_get_contents("${fullUrl}");\n$data = json_decode($res, true);\nprint_r($data);`;
     }
-    return `const res = await fetch("${fullUrl}");\nconst data = await res.json();\nconsole.log(data);`;
+    return `const response = await fetch("${fullUrl}", {\n  headers: { Accept: "application/json" }\n});\nif (!response.ok) throw new Error(\`HTTP \${response.status}\`);\nconst data = await response.json();\nconsole.log(data);`;
   }, [lang, fullUrl]);
 
   const handleParamChange = (name, value) => {
@@ -119,51 +130,96 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
     const missing = ep.params.filter((param) =>
       param.required && !String(paramValues[param.name] ?? '').trim()
     );
-    if (missing.length) {
+    const invalidUrls = ep.params.filter((param) => {
+      if (param.type !== 'url') return false;
+      const value = String(paramValues[param.name] ?? '').trim();
+      if (!value) return false;
+      try {
+        const parsed = new URL(value);
+        return !['http:', 'https:'].includes(parsed.protocol);
+      } catch {
+        return true;
+      }
+    });
+    if (missing.length || invalidUrls.length) {
       setResponseState({
         ok: false,
         meta: 'VALIDATION ERROR',
+        httpStatus: null,
+        durationMs: null,
+        sizeBytes: null,
         body: JSON.stringify({
           status: false,
-          error: `Parameter wajib diisi: ${missing.map((param) => param.name).join(', ')}`,
-          missing: missing.map((param) => param.name)
+          error: [
+            missing.length ? `Parameter wajib diisi: ${missing.map((param) => param.name).join(', ')}` : null,
+            invalidUrls.length ? `URL tidak valid: ${invalidUrls.map((param) => param.name).join(', ')}` : null
+          ].filter(Boolean).join('. '),
+          missing: missing.map((param) => param.name),
+          invalid: invalidUrls.map((param) => param.name)
         }, null, 2)
       });
       return;
     }
 
     setLoading(true);
-    setResponseState({ ok: true, meta: '...', body: 'Mengirim request...' });
-    const t0 = performance.now();
+    setResponseState({
+      ok: true,
+      meta: 'REQUEST IN PROGRESS',
+      httpStatus: null,
+      durationMs: null,
+      sizeBytes: null,
+      body: 'Mengirim request...'
+    });
+    const startedAt = performance.now();
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 60000);
+
     try {
       const res = await fetch(executeUrl, {
         headers: { Accept: 'application/json' },
         signal: controller.signal
       });
       const rawText = await res.text();
-      const ms = Math.round(performance.now() - t0);
+      const durationMs = Math.round(performance.now() - startedAt);
+      const sizeBytes = new TextEncoder().encode(rawText).length;
+      const contentType = res.headers.get('content-type') || 'unknown';
+
       let data;
       try {
         data = JSON.parse(rawText);
       } catch {
-        const preview = rawText.trim().slice(0, 120);
-        throw new Error(
-          `Server mengembalikan non-JSON (HTTP ${res.status}). Preview: ${preview}`
-        );
+        data = {
+          status: false,
+          error: `Server mengembalikan respons non-JSON (HTTP ${res.status}).`,
+          contentType,
+          preview: rawText.trim().slice(0, 3000)
+        };
       }
-      const requestOk = res.ok && data?.status !== false && data?.operational !== false;
+
+      const isJson = contentType.toLowerCase().includes('json');
+      const requestOk = res.ok && isJson && data?.status !== false && data?.operational !== false;
+      const body = JSON.stringify(data, null, 2);
       setResponseState({
         ok: requestOk,
-        meta: `${res.status} ${requestOk ? 'OK' : 'ERROR'} · ${ms}ms`,
-        body: JSON.stringify(data, null, 2)
+        meta: `${res.status} ${res.statusText || (requestOk ? 'OK' : 'ERROR')}`,
+        httpStatus: res.status,
+        durationMs,
+        sizeBytes,
+        contentType,
+        body
       });
     } catch (err) {
-      const message = err.name === 'AbortError' ? 'Request timeout setelah 60 detik' : err.message;
+      const durationMs = Math.round(performance.now() - startedAt);
+      const message = err.name === 'AbortError'
+        ? 'Request timeout setelah 60 detik'
+        : (err.message || 'Request gagal');
       setResponseState({
         ok: false,
-        meta: 'ERROR',
+        meta: err.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK ERROR',
+        httpStatus: null,
+        durationMs,
+        sizeBytes: null,
+        contentType: null,
         body: JSON.stringify({ status: false, error: message }, null, 2)
       });
     } finally {
@@ -179,12 +235,13 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
         className="ep-summary"
         onClick={onToggle}
         aria-expanded={isOpen}
-        aria-controls={`ep-body-${ep.id}`}
+        aria-controls={isOpen ? `ep-body-${ep.id}` : undefined}
       >
         <div style={{ minWidth: 0 }}>
           <div className="ep-method-row">
             <span className="method-badge">{ep.method}</span>
             <strong className="ep-title">{ep.name}</strong>
+            <span className="ep-access-badge" title="Dokumentasi menyatakan API dapat digunakan tanpa API key">NO API KEY</span>
           </div>
           <code className="ep-path">{ep.path}</code>
           <p className="ep-desc">{ep.description}</p>
@@ -205,7 +262,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
               <div className="url-bar">
                 <div className="url-preview">
                   <span className="get-tag">{ep.method}</span>
-                  <span>{fullUrl}</span>
+                  <span className="url-string" title={fullUrl}>{fullUrl}</span>
                 </div>
                 <div className="url-actions">
                   <button
@@ -311,69 +368,91 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
               </div>
 
               {responseState && (
-                <div className="response-box">
-                  <div className="response-meta">
-                    <span>LIVE RESPONSE</span>
+                <section className="response-box" aria-label="Hasil response API" aria-live="polite">
+                  <div className="response-viewer-head">
+                    <div className="response-viewer-title">
+                      <span className="response-eyebrow">RESPONSE</span>
+                      <strong>JSON body</strong>
+                    </div>
                     <div className="resp-actions">
-                      <span
-                        className={`method-badge ${responseState.ok ? '' : 'err-badge'}`}
-                      >
-                        {responseState.meta}
+                      <span className={`response-http-pill ${responseState.ok ? 'is-ok' : 'is-error'}`}>
+                        {responseState.httpStatus ? `HTTP ${responseState.httpStatus}` : responseState.meta}
                       </span>
                       <button
                         type="button"
                         className="resp-mini-btn"
                         onClick={handleCopyResp}
+                        aria-label="Salin response JSON"
                       >
-                        {copiedResp ? 'Copied' : 'Copy'}
+                        {copiedResp ? 'Tersalin' : 'Copy JSON'}
                       </button>
                       <button
                         type="button"
                         className="resp-mini-btn"
                         onClick={() => setResponseState(null)}
+                        aria-label="Tutup response viewer"
                       >
-                        Clear
+                        Tutup
                       </button>
                     </div>
                   </div>
-                  <pre>{responseState.body}</pre>
-                </div>
+                  <div className="response-stats">
+                    <span>{responseState.meta}</span>
+                    <span>{responseState.durationMs == null ? '—' : `${responseState.durationMs} ms`}</span>
+                    <span>{formatBytes(responseState.sizeBytes)}</span>
+                    {responseState.contentType && <span className="response-content-type">{responseState.contentType}</span>}
+                  </div>
+                  <pre className="response-json">{responseState.body}</pre>
+                </section>
               )}
             </div>
           </div>
 
-          <div className="step-row" style={{ marginBottom: 0 }}>
-            <div className="step-num">3</div>
-            <div className="step-content">
-              <div className="step-title">Kode integrasi</div>
-              <div className="code-tabs">
-                {[
-                  { id: 'js', label: 'fetch.js' },
-                  { id: 'curl', label: 'cURL' },
-                  { id: 'py', label: 'Python' },
-                  { id: 'php', label: 'PHP' }
-                ].map((t) => (
+          <div className="integration-section">
+            <button
+              type="button"
+              className="integration-toggle"
+              onClick={() => setShowIntegration((current) => !current)}
+              aria-expanded={showIntegration}
+              aria-controls={showIntegration ? `integration-${ep.id}` : undefined}
+            >
+              <span className="integration-toggle-copy">
+                <strong>Kode integrasi</strong>
+                <small>JavaScript, cURL, Python, PHP</small>
+              </span>
+              <ChevronDownIcon size={15} />
+            </button>
+            {showIntegration && (
+              <div className="integration-content" id={`integration-${ep.id}`}>
+                <div className="code-tabs">
+                  {[
+                    { id: 'js', label: 'fetch.js' },
+                    { id: 'curl', label: 'cURL' },
+                    { id: 'py', label: 'Python' },
+                    { id: 'php', label: 'PHP' }
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`code-tab-btn ${lang === t.id ? 'active' : ''}`}
+                      onClick={() => setLang(t.id)}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="code-pre">
                   <button
-                    key={t.id}
                     type="button"
-                    className={`code-tab-btn ${lang === t.id ? 'active' : ''}`}
-                    onClick={() => setLang(t.id)}
+                    className={`code-copy-mini ${copiedCode ? 'copied' : ''}`}
+                    onClick={handleCopyCode}
                   >
-                    {t.label}
+                    {copiedCode ? 'Copied!' : 'Copy'}
                   </button>
-                ))}
+                  <pre>{snippet}</pre>
+                </div>
               </div>
-              <div className="code-pre">
-                <button
-                  type="button"
-                  className={`code-copy-mini ${copiedCode ? 'copied' : ''}`}
-                  onClick={handleCopyCode}
-                >
-                  {copiedCode ? 'Copied!' : 'Copy'}
-                </button>
-                <pre>{snippet}</pre>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       )}

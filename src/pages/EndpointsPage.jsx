@@ -13,32 +13,37 @@ export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
     CATEGORIES.some((c) => c.id === initialCat) ? initialCat : 'Tools'
   );
   const [query, setQuery] = useState('');
-  const [openCats, setOpenCats] = useState(() => {
-    return new Set(['Tools']);
-  });
-  const [openEps, setOpenEps] = useState(() => {
-    const preferredCategory = initialCat === 'All' ? 'Tools' : initialCat;
-    const firstEndpoint = ENDPOINTS.find((endpoint) => endpoint.category === preferredCategory) || ENDPOINTS[0];
-    return firstEndpoint ? new Set([firstEndpoint.id]) : new Set();
-  });
+  const [openCats, setOpenCats] = useState(() => (
+    initialCat === 'All' ? new Set() : new Set(['Tools'])
+  ));
+  // Category selection is the default; endpoint playgrounds stay collapsed until requested.
+  const [openEps, setOpenEps] = useState(() => new Set());
   const searchRef = useRef(null);
 
   useEffect(() => {
     if (initialCat && CATEGORIES.some((c) => c.id === initialCat)) {
       setActiveCat(initialCat);
-      const preferredCategory = initialCat === 'All' ? 'Tools' : initialCat;
-      const firstEndpoint = ENDPOINTS.find((endpoint) => endpoint.category === preferredCategory) || ENDPOINTS[0];
-      if (firstEndpoint) setOpenEps(new Set([firstEndpoint.id]));
+      setOpenEps(new Set());
+      if (initialCat === 'All') setOpenCats(new Set());
     }
   }, [initialCat]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === '/' && document.activeElement !== searchRef.current) {
+      const target = e.target;
+      const isTyping = target instanceof HTMLElement && (
+        target.isContentEditable ||
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
+      );
+      const commandSearch = (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k';
+      const slashSearch = e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping;
+
+      if ((commandSearch || slashSearch) && target !== searchRef.current) {
         e.preventDefault();
         searchRef.current?.focus();
-      } else if (e.key === 'Escape' && document.activeElement === searchRef.current && query) {
-        setQuery('');
+      } else if (e.key === 'Escape' && target === searchRef.current) {
+        if (query) setQuery('');
+        else searchRef.current?.blur();
       }
     };
     document.addEventListener('keydown', handleKeyDown);
@@ -67,14 +72,14 @@ export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
 
   const selectCategory = (catId) => {
     setActiveCat(catId);
-    const preferredCategory = catId === 'All' ? 'Tools' : catId;
-    const firstEndpoint = ENDPOINTS.find((endpoint) => endpoint.category === preferredCategory) || ENDPOINTS[0];
-    if (firstEndpoint) setOpenEps(new Set([firstEndpoint.id]));
-    if (catId === 'All') setOpenCats(new Set(['Tools']));
+    // Switching category should never unexpectedly expand a playground.
+    setOpenEps(new Set());
+    if (catId === 'All') setOpenCats(new Set());
     const url = new URL(window.location.href);
     if (catId === 'All') url.searchParams.delete('cat');
     else url.searchParams.set('cat', catId);
     window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
   };
 
   const toggleCat = (catId) => {
@@ -149,6 +154,8 @@ export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
           <input
             ref={searchRef}
             className="search-input"
+            type="search"
+            aria-label="Cari endpoint berdasarkan nama, path, atau deskripsi"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari nama, path (/api/...), atau deskripsi endpoint..."
@@ -163,10 +170,10 @@ export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
               <CloseIcon size={14} />
             </button>
           )}
-          <span className="search-kbd">/</span>
+          {!query && <span className="search-kbd">/</span>}
         </div>
 
-        <div className="cat-pills">
+        <div className="cat-pills" aria-label="Filter kategori API">
           {CATEGORIES.map((cat) => {
             const count =
               cat.id === 'All'
@@ -189,7 +196,12 @@ export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
         </div>
       </section>
 
-      <section style={{ paddingBottom: '56px' }}>
+      <section className="catalog-results" aria-label="Daftar endpoint">
+        <div className="catalog-results-meta" aria-live="polite">
+          <span>
+            <strong>{filtered.length}</strong> endpoint {q ? 'ditemukan' : activeCat === 'All' ? 'tersedia' : `di ${activeCatObj?.name || activeCat}`}
+          </span>
+        </div>
         {activeCat !== 'All' ? (
           filtered.length > 0 ? (
             <div className="ep-direct-list">

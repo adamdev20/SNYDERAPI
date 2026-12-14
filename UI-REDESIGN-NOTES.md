@@ -1,37 +1,45 @@
-# SnyderAPI UI Redesign
+# SnyderAPI UI Redesign — Final Revision
 
-## Goals
+## Design direction
 
-Reduce homepage clutter without removing the useful interactive parts, preserve mobile usability, and make the Tools category the default view when `/endpoints` is opened without a category query.
+Keep SnyderAPI's existing obsidian/crimson visual identity. Reduce repeated marketing sections, keep the developer tools interactive, and make the endpoint catalog compact by default.
 
-## What changed
+## Homepage
 
-### Homepage
-- Kept the hero section, live API status check, language tabs (JavaScript, cURL, Python, PHP), and copy-snippet interaction.
-- Kept the clickable API category directory and endpoint counts.
-- Removed the moving endpoint ticker because it repeated endpoint paths without adding a useful action.
-- Removed the four-statistic card row because the same facts were already stated in the hero and catalog.
-- Removed the platform advantages grid, single-tier pricing block, FAQ block, and repeated bottom CTA. Their messages duplicated the hero, category cards, and endpoint playground.
-- Changed mobile category cards to a compact two-column grid; category cards remain full clickable links.
-- Added an IntersectionObserver fallback so reveal cards remain visible in browsers without IntersectionObserver.
+- Keep the hero, live API status check, code-language tabs, copy action, and category directory.
+- Remove repeated ticker, stat cards, advantages, pricing, FAQ, and duplicated CTA sections.
+- Keep the category directory responsive, using a compact two-column layout on mobile.
 
-### Endpoint catalog
-- `/endpoints` now defaults to `cat=Tools` in app state when no `cat` query parameter is supplied.
-- The first Tools endpoint is expanded when the page first opens.
-- Selecting another category automatically expands that category's first endpoint.
-- Selecting `All` still displays every category and opens the Tools group by default.
-- Explicit URLs such as `/endpoints?cat=AI` and `/endpoints?cat=All` continue to select those categories.
+## Endpoint catalog
 
-## Files changed
-- `src/App.jsx`
-- `src/pages/HomePage.jsx`
-- `src/pages/EndpointsPage.jsx`
-- `src/styles/global.css`
+- `/endpoints` defaults to the **Tools** category.
+- Endpoint accordions are **all collapsed** on first entry. The user opens a playground intentionally.
+- Switching categories closes all endpoint playgrounds. `?cat=AI` and other explicit category query values remain supported; `?cat=All` shows grouped categories with their accordions initially closed.
+- Each endpoint summary shows its HTTP method, route path, short description, and the documented no-API-key access note.
+- Search supports `/` and `Ctrl/Cmd + K`, has a clear control, and responds to `Escape`. The slash shortcut does not intercept typing in parameter fields.
+- Mobile category filters remain horizontally swipeable with touch scrolling and snap behavior.
+- Category changes and route/back-forward navigation reset the page to the top to avoid showing a clipped catalog heading.
+
+## Playground and response viewer
+
+- Required parameters are validated before execution; URL parameters are checked for valid HTTP(S) URLs.
+- Request URL can be copied or opened in a new tab.
+- Integration snippets for JavaScript, cURL, Python, and PHP are now behind a compact disclosure row, so they do not lengthen every open playground by default.
+- Response viewer formats JSON and displays HTTP status, response duration, response size, and content type when available. It supports copy and close actions.
+- Existing parameter reset, execute, response, and copy interactions remain available.
+
+## Responsive and accessibility improvements
+
+- Maintain two-row mobile navigation, a swipeable category rail, full-width mobile request controls, and contained JSON/code scrolling.
+- Add clear focus-visible styling, readable touch target sizes, and accessible labels/live regions for important controls.
+- Respect reduced-motion preferences from the existing stylesheet.
 
 ## Backend impact
-No files under `worker/` or `functions/api/` were changed. Endpoint handlers and API routing remain untouched.
 
-## Validation
-- JSX/JavaScript parse checks passed for the modified pages and shared components.
-- CSS delimiter-balance check passed.
-- Full Vite production build was not run because `npm install` timed out in this environment before Vite dependencies could be installed.
+No files under `worker/` or `functions/api/` were changed. Endpoint handlers, API routes, response schemas, and Cloudflare Worker configuration are unchanged.
+
+## Verification status
+
+- All frontend `.js` and `.jsx` source files passed TypeScript transpilation/syntax diagnostics.
+- `src/styles/global.css` passed PostCSS parsing.
+- Full Vite production build and browser visual regression testing could not be completed: `npm install` timed out in this environment before Vite dependencies were installed.
