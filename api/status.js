@@ -7,7 +7,7 @@ module.exports = async (req, res) => {
     domain: "api.adamsnyder.my.id",
     version: "2.0.0",
     timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
+    uptime_seconds: Math.round(process.uptime()),
     runtime: "Vercel Serverless",
     operational: true
   });
