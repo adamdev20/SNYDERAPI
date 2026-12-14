@@ -39,8 +39,8 @@ export default function Footer({ navigate, compact = false }) {
                 <strong>SnyderAPI</strong>
               </div>
               <p className="footer-desc">
-                Free public REST API for All In One Media Downloader, AI chat,
-                developer utilities, and widgets — no API keys required.
+                Free REST API layer for AI chat, media downloads, converters,
+                and widgets — all reachable with a simple HTTP request. No API keys.
               </p>
             </div>
             <div>
@@ -52,16 +52,13 @@ export default function Footer({ navigate, compact = false }) {
                   </a>
                 </li>
                 <li>
-                  <a
-                    href="/endpoints?cat=Downloader"
-                    onClick={(e) => handleNav(e, '/endpoints?cat=Downloader')}
-                  >
-                    All In One Downloader
+                  <a href="/" onClick={(e) => handleNav(e, '/')}>
+                    Home
                   </a>
                 </li>
                 <li>
-                  <a href="/" onClick={(e) => handleNav(e, '/')}>
-                    Home
+                  <a href="/endpoints?cat=AI" onClick={(e) => handleNav(e, '/endpoints?cat=AI')}>
+                    AI Endpoints
                   </a>
                 </li>
               </ul>
