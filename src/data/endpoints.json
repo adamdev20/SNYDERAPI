@@ -1,4 +1,4 @@
-[
+﻿[
   {
     "id": "suno-music",
     "category": "AI",
@@ -6,10 +6,8 @@
     "name": "Suno AI Music",
     "path": "/api/suno/",
     "requiresKey": true,
-    "description": "Membuat lagu/musik secara otomatis menggunakan Suno AI berdasarkan prompt, judul, dan style.",
-    "params": [
-      { "name": "text", "type": "string", "required": true, "placeholder": "Judul lagu / prompt" }
-    ]
+    "description": "Membuat lagu/musik otomatis menggunakan Suno AI.",
+    "params": [{ "name": "text", "type": "string", "required": true, "placeholder": "Judul lagu / prompt" }]
   },
   {
     "id": "suno-task",
