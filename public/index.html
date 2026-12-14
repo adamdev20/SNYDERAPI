@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SnyderAPI - The API portal built for builders</title>
+<link rel="stylesheet" href="/assets/css/style.css" />
+</head>
+<body>
+<header class="navbar">
+  <a href="/" class="brand"><span class="brand-icon">&gt;_</span> SnyderAPI</a>
+  <nav class="nav-pill">
+    <a href="/" class="active">Home</a>
+    <a href="/endpoints">Endpoints</a>
+  </nav>
+  <button class="btn-primary" onclick="pingLive()">Live Status</button>
+</header>
+<main class="container">
+  <section class="hero">
+    <div>
+      <h1>The API portal built for <span style="color:#ef4444;">builders.</span></h1>
+      <p>Endpoint API gratis siap pakai di api.adamsnyder.my.id. AI, Tools, Downloader, Anime, Canvas, Random - tanpa API key.</p>
+      <a href="/endpoints" class="btn-primary">Explore Endpoints -&gt;</a>
+    </div>
+    <div class="code-card">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <div>
+          <button class="code-tab active" data-lang="js" onclick="switchCode('js')">fetch.js</button>
+          <button class="code-tab" data-lang="curl" onclick="switchCode('curl')">curl</button>
+          <button class="code-tab" data-lang="php" onclick="switchCode('php')">php</button>
+        </div>
+        <button onclick="copyHeroCode()" style="background:none;border:1px solid #333;color:#fff;padding:3px 8px;border-radius:6px;cursor:pointer;">Copy</button>
+      </div>
+      <pre id="heroCode" class="code-body"></pre>
+      <div style="margin-top:12px;border-top:1px solid #222;padding-top:10px;">
+        <div style="font-size:.7rem;color:#888;">RESPONSE (<span id="liveLatency">142ms</span>)</div>
+        <pre id="heroResp" class="code-body">{"status":true,"result":"Hello!"}</pre>
+      </div>
+    </div>
+  </section>
+  <div class="ticker-bar">GET /api/chat 200 | GET /api/music 200 | GET /api/tools 200 | GET /api/downloader 200 | GET /api/anime 200 | GET /api/canvas 200 | GET /api/random 200 | GET /api/status 200</div>
+  <section class="stats-grid">
+    <div class="card"><div class="stat-num">50K+</div><strong>Total requests</strong><p style="color:#9ca3af;font-size:.84rem;">Monthly hits</p></div>
+    <div class="card"><div class="stat-num">99.9%</div><strong>System uptime</strong><p style="color:#9ca3af;font-size:.84rem;">Operational</p></div>
+    <div class="card"><div class="stat-num">&lt;200ms</div><strong>Avg latency</strong><p style="color:#9ca3af;font-size:.84rem;">Fast edge</p></div>
+    <div class="card"><div class="stat-num">9+</div><strong>Live endpoints</strong><p style="color:#9ca3af;font-size:.84rem;">Ready to call</p></div>
+  </section>
+</main>
+<script type="module" src="/assets/js/app.js"></script>
+</body>
+</html>

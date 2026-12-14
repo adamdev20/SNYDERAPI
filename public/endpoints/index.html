@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Endpoints - SnyderAPI</title>
+<link rel="stylesheet" href="/assets/css/style.css" />
+</head>
+<body>
+<header class="navbar">
+  <a href="/" class="brand"><span class="brand-icon">&gt;_</span> SnyderAPI</a>
+  <nav class="nav-pill">
+    <a href="/">Home</a>
+    <a href="/endpoints" class="active">Endpoints</a>
+  </nav>
+  <a href="/" class="btn-primary">Home</a>
+</header>
+<main class="container" style="padding-top:32px;padding-bottom:48px;">
+  <div style="color:#ef4444;font-size:.75rem;font-weight:700;letter-spacing:.1em;">ENDPOINT CATALOG</div>
+  <h1 style="font-size:2.2rem;margin:6px 0;">Jelajahi API</h1>
+  <p style="color:#9ca3af;"><strong id="totalEndpoints">9</strong> endpoint aktif. Pilih endpoint, isi parameter, lalu eksekusi langsung.</p>
+  <input id="searchInput" class="search-input" placeholder="Cari nama, path, atau deskripsi endpoint..." />
+  <div id="categoryBar" class="cat-pills"></div>
+  <div id="categoryList"></div>
+</main>
+<script type="module" src="/assets/js/endpoints.js"></script>
+</body>
+</html>
