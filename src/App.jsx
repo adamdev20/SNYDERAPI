@@ -18,6 +18,7 @@ export default function App() {
   const [loc, setLoc] = useState(parseLocation);
   const [toast, setToast] = useState({ message: '', visible: false });
   const [liveStatus, setLiveStatus] = useState(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
   const toastTimer = useRef(null);
 
   const showToast = useCallback((message) => {
@@ -43,11 +44,24 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  useEffect(() => () => window.clearTimeout(toastTimer.current), []);
+
   const pingLive = useCallback(async () => {
+    if (checkingStatus) return;
+
     const start = performance.now();
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
+    setCheckingStatus(true);
     try {
-      const res = await fetch('/api/status', {
-        headers: { Accept: 'application/json' }
+      const statusUrl = import.meta.env.DEV
+        ? '/api/status'
+        : ((window.location.hostname === 'localhost' || window.location.hostname.startsWith('127.'))
+          ? 'https://api.adamsnyder.my.id/api/status'
+          : '/api/status');
+      const res = await fetch(statusUrl, {
+        headers: { Accept: 'application/json' },
+        signal: controller.signal
       });
       const rawText = await res.text();
       const ms = Math.round(performance.now() - start);
@@ -57,12 +71,24 @@ export default function App() {
       } catch {
         throw new Error(`Response bukan JSON (HTTP ${res.status})`);
       }
-      setLiveStatus({ data, ms });
-      showToast(`Live /api/status: ${res.status} OK (${ms}ms)`);
+
+      const ok = res.ok && data?.status !== false && data?.operational !== false;
+      setLiveStatus({ ok, data, ms, httpStatus: res.status });
+      showToast(
+        ok
+          ? `API aktif · HTTP ${res.status} · ${ms}ms`
+          : `API merespons error · HTTP ${res.status} · ${ms}ms`
+      );
     } catch (e) {
-      showToast('Gagal fetch /api/status: ' + e.message);
+      const ms = Math.round(performance.now() - start);
+      const message = e.name === 'AbortError' ? 'Request timeout setelah 10 detik' : e.message;
+      setLiveStatus({ ok: false, data: null, ms, httpStatus: null, error: message });
+      showToast('API tidak dapat dijangkau: ' + message);
+    } finally {
+      window.clearTimeout(timeout);
+      setCheckingStatus(false);
     }
-  }, [showToast]);
+  }, [checkingStatus, showToast]);
 
   const isEndpoints = loc.route === '/endpoints';
 
@@ -73,6 +99,7 @@ export default function App() {
         navigate={navigate}
         onPingLive={pingLive}
         liveStatus={liveStatus}
+        checkingStatus={checkingStatus}
       />
 
       {isEndpoints ? (
@@ -83,10 +110,11 @@ export default function App() {
           onToast={showToast}
           liveStatus={liveStatus}
           onPingLive={pingLive}
+          checkingStatus={checkingStatus}
         />
       )}
 
-      <Footer navigate={navigate} compact={isEndpoints} />
+      <Footer navigate={navigate} compact={isEndpoints} liveStatus={liveStatus} />
       <Toast message={toast.message} visible={toast.visible} />
     </>
   );

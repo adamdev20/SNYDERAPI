@@ -61,6 +61,14 @@ export default function EndpointsPage({ initialCat = 'All', onToast }) {
     });
   }, [activeCat, q]);
 
+  const selectCategory = (catId) => {
+    setActiveCat(catId);
+    const url = new URL(window.location.href);
+    if (catId === 'All') url.searchParams.delete('cat');
+    else url.searchParams.set('cat', catId);
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+  };
+
   const toggleCat = (catId) => {
     setOpenCats((prev) => {
       const next = new Set(prev);
@@ -161,7 +169,8 @@ export default function EndpointsPage({ initialCat = 'All', onToast }) {
                 key={cat.id}
                 type="button"
                 className={`cat-pill ${activeCat === cat.id ? 'active' : ''}`}
-                onClick={() => setActiveCat(cat.id)}
+                onClick={() => selectCategory(cat.id)}
+                aria-pressed={activeCat === cat.id}
               >
                 <CategoryIcon name={cat.icon} size={15} />
                 <span>{cat.name}</span>
@@ -227,6 +236,7 @@ export default function EndpointsPage({ initialCat = 'All', onToast }) {
                   type="button"
                   className="cat-group-head"
                   onClick={() => toggleCat(cat.id)}
+                  aria-expanded={isOpen}
                 >
                   <span className="cat-accent-bar"></span>
                   <span className="cat-head-left">

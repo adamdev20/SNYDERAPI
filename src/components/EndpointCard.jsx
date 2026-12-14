@@ -1,10 +1,11 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   ChevronDownIcon,
   PlayIcon,
   CopyIcon,
   CheckIcon
 } from './Icons.jsx';
+import { copyText } from '../utils/clipboard.js';
 
 function getDisplayOrigin() {
   if (typeof window === 'undefined') return 'https://api.adamsnyder.my.id';
@@ -31,6 +32,17 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
   const [copiedResp, setCopiedResp] = useState(false);
   const [loading, setLoading] = useState(false);
   const [responseState, setResponseState] = useState(null);
+  const feedbackTimers = useRef({});
+
+  useEffect(() => () => {
+    Object.values(feedbackTimers.current).forEach((timer) => window.clearTimeout(timer));
+  }, []);
+
+  const showCopied = (key, setter) => {
+    setter(true);
+    window.clearTimeout(feedbackTimers.current[key]);
+    feedbackTimers.current[key] = window.setTimeout(() => setter(false), 1500);
+  };
 
   const queryString = useMemo(() => {
     const qs = new URLSearchParams();
@@ -47,6 +59,8 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
   }, [ep.path, queryString]);
 
   const localPath = `${ep.path}${queryString ? `?${queryString}` : ''}`;
+  // In Vite dev, use the local functions middleware. In preview/production, use the deployed API origin.
+  const executeUrl = import.meta.env.DEV ? localPath : fullUrl;
 
   const snippet = useMemo(() => {
     if (lang === 'curl') {
@@ -70,35 +84,63 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
     onToast('Parameter di-reset ke default');
   };
 
-  const handleCopyUrl = () => {
-    navigator.clipboard?.writeText(fullUrl);
-    setCopiedUrl(true);
-    onToast('URL berhasil disalin');
-    setTimeout(() => setCopiedUrl(false), 1500);
+  const handleCopyUrl = async () => {
+    try {
+      await copyText(fullUrl);
+      showCopied('url', setCopiedUrl);
+      onToast('URL berhasil disalin');
+    } catch (error) {
+      onToast(error.message || 'Gagal menyalin URL');
+    }
   };
 
-  const handleCopyCode = () => {
-    navigator.clipboard?.writeText(snippet);
-    setCopiedCode(true);
-    onToast('Kode integrasi disalin');
-    setTimeout(() => setCopiedCode(false), 1500);
+  const handleCopyCode = async () => {
+    try {
+      await copyText(snippet);
+      showCopied('code', setCopiedCode);
+      onToast('Kode integrasi berhasil disalin');
+    } catch (error) {
+      onToast(error.message || 'Gagal menyalin kode');
+    }
   };
 
-  const handleCopyResp = () => {
+  const handleCopyResp = async () => {
     if (!responseState?.body) return;
-    navigator.clipboard?.writeText(responseState.body);
-    setCopiedResp(true);
-    onToast('JSON response disalin');
-    setTimeout(() => setCopiedResp(false), 1500);
+    try {
+      await copyText(responseState.body);
+      showCopied('response', setCopiedResp);
+      onToast('JSON response berhasil disalin');
+    } catch (error) {
+      onToast(error.message || 'Gagal menyalin response');
+    }
   };
 
   const handleExecute = async () => {
+    const missing = ep.params.filter((param) =>
+      param.required && !String(paramValues[param.name] ?? '').trim()
+    );
+    if (missing.length) {
+      setResponseState({
+        ok: false,
+        meta: 'VALIDATION ERROR',
+        body: JSON.stringify({
+          status: false,
+          error: `Parameter wajib diisi: ${missing.map((param) => param.name).join(', ')}`,
+          missing: missing.map((param) => param.name)
+        }, null, 2)
+      });
+      return;
+    }
+
     setLoading(true);
     setResponseState({ ok: true, meta: '...', body: 'Mengirim request...' });
     const t0 = performance.now();
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 60000);
     try {
-      const res = await fetch(localPath, {
-        headers: { Accept: 'application/json' }
+      const res = await fetch(executeUrl, {
+        headers: { Accept: 'application/json' },
+        signal: controller.signal
       });
       const rawText = await res.text();
       const ms = Math.round(performance.now() - t0);
@@ -111,25 +153,34 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
           `Server mengembalikan non-JSON (HTTP ${res.status}). Preview: ${preview}`
         );
       }
+      const requestOk = res.ok && data?.status !== false && data?.operational !== false;
       setResponseState({
-        ok: res.ok && data?.status !== false,
-        meta: `${res.status} ${res.ok ? 'OK' : 'ERR'} · ${ms}ms`,
+        ok: requestOk,
+        meta: `${res.status} ${requestOk ? 'OK' : 'ERROR'} · ${ms}ms`,
         body: JSON.stringify(data, null, 2)
       });
     } catch (err) {
+      const message = err.name === 'AbortError' ? 'Request timeout setelah 60 detik' : err.message;
       setResponseState({
         ok: false,
         meta: 'ERROR',
-        body: JSON.stringify({ status: false, error: err.message }, null, 2)
+        body: JSON.stringify({ status: false, error: message }, null, 2)
       });
     } finally {
+      window.clearTimeout(timeout);
       setLoading(false);
     }
   };
 
   return (
     <div className={`ep-item ${isOpen ? 'open' : ''}`}>
-      <button type="button" className="ep-summary" onClick={onToggle}>
+      <button
+        type="button"
+        className="ep-summary"
+        onClick={onToggle}
+        aria-expanded={isOpen}
+        aria-controls={`ep-body-${ep.id}`}
+      >
         <div style={{ minWidth: 0 }}>
           <div className="ep-method-row">
             <span className="method-badge">{ep.method}</span>
@@ -144,7 +195,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
       </button>
 
       {isOpen && (
-        <div className="ep-body">
+        <div className="ep-body" id={`ep-body-${ep.id}`} role="region" aria-label={`${ep.name} playground`}>
           <div className="step-row">
             <div className="step-num">1</div>
             <div className="step-content">
@@ -166,7 +217,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
                     {copiedUrl ? 'Tersalin' : 'Salin URL'}
                   </button>
                   <a
-                    href={localPath}
+                    href={executeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn-copy-url"
@@ -213,6 +264,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
                         id={`inp_${ep.id}_${p.name}`}
                         className="param-input param-select"
                         value={paramValues[p.name] ?? ''}
+                        required={Boolean(p.required)}
                         onChange={(e) => handleParamChange(p.name, e.target.value)}
                       >
                         {p.options.map((opt) => (
@@ -226,6 +278,8 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
                         id={`inp_${ep.id}_${p.name}`}
                         className="param-input"
                         value={paramValues[p.name] ?? ''}
+                        type={p.type === 'url' ? 'url' : p.type === 'number' ? 'number' : 'text'}
+                        required={Boolean(p.required)}
                         placeholder={p.defaultValue || `Masukkan ${p.name}...`}
                         onChange={(e) => handleParamChange(p.name, e.target.value)}
                         onKeyDown={(e) => {
@@ -282,9 +336,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
                       </button>
                     </div>
                   </div>
-                  <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                    {responseState.body}
-                  </pre>
+                  <pre>{responseState.body}</pre>
                 </div>
               )}
             </div>
@@ -319,7 +371,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
                 >
                   {copiedCode ? 'Copied!' : 'Copy'}
                 </button>
-                <pre style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{snippet}</pre>
+                <pre>{snippet}</pre>
               </div>
             </div>
           </div>

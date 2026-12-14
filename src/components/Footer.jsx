@@ -1,8 +1,23 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { TerminalIcon, WhatsAppIcon } from './Icons.jsx';
 import { SITE_CONFIG } from '../config/site.js';
 
-export default function Footer({ navigate, compact = false }) {
+export default function Footer({ navigate, compact = false, liveStatus = null }) {
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const updateVisibility = () => setShowScrollTop(window.scrollY > 360);
+    updateVisibility();
+    window.addEventListener('scroll', updateVisibility, { passive: true });
+    return () => window.removeEventListener('scroll', updateVisibility);
+  }, []);
+
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  const statusText = !liveStatus
+    ? 'Belum dicek'
+    : liveStatus.ok
+      ? `Operational · ${liveStatus.ms}ms`
+      : 'Tidak terjangkau';
   const handleNav = (e, to) => {
     e.preventDefault();
     navigate(to);
@@ -84,8 +99,9 @@ export default function Footer({ navigate, compact = false }) {
             </div>
             <div>
               <h4>STATUS</h4>
-              <div className="status-line">
-                <span className="dot"></span> Operational · 200 OK
+              <div className="status-line" aria-live="polite">
+                <span className={`dot ${liveStatus ? (liveStatus.ok ? 'dot-ok' : 'dot-error') : 'dot-idle'}`}></span>
+                {statusText}
               </div>
               <small className="copy">© 2026 SnyderAPI · api.adamsnyder.my.id</small>
             </div>
@@ -93,9 +109,16 @@ export default function Footer({ navigate, compact = false }) {
         </footer>
       )}
 
-      <a href="#" className="scroll-top" aria-label="Scroll to top">
+      <button
+        type="button"
+        className={`scroll-top ${showScrollTop ? 'visible' : ''}`}
+        aria-label="Kembali ke atas"
+        onClick={scrollToTop}
+        tabIndex={showScrollTop ? 0 : -1}
+        aria-hidden={!showScrollTop}
+      >
         ↑
-      </a>
+      </button>
     </>
   );
 }

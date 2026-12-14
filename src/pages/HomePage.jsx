@@ -16,6 +16,7 @@ import {
   WhatsAppIcon
 } from '../components/Icons.jsx';
 import { SITE_CONFIG } from '../config/site.js';
+import { copyText } from '../utils/clipboard.js';
 
 const HERO_SNIPPETS = {
   js: {
@@ -120,10 +121,11 @@ function CountUp({ target, prefix = '', suffix = '' }) {
   );
 }
 
-export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) {
+export default function HomePage({ navigate, onToast, liveStatus, onPingLive, checkingStatus = false }) {
   const [codeLang, setCodeLang] = useState('js');
   const [copied, setCopied] = useState(false);
   const mainRef = useRef(null);
+  const copyTimerRef = useRef(null);
 
   useEffect(() => {
     const root = mainRef.current;
@@ -144,12 +146,19 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
     return () => obs.disconnect();
   }, []);
 
-  const handleCopyHero = () => {
+  useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
+
+  const handleCopyHero = async () => {
     const current = HERO_SNIPPETS[codeLang] || HERO_SNIPPETS.js;
-    navigator.clipboard?.writeText(current.plain);
-    setCopied(true);
-    onToast('Snippet disalin ke clipboard');
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      await copyText(current.plain);
+      setCopied(true);
+      onToast('Snippet berhasil disalin');
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setCopied(false), 1500);
+    } catch (error) {
+      onToast(error.message || 'Gagal menyalin snippet');
+    }
   };
 
   const handleGoTo = (e, path) => {
@@ -164,9 +173,15 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
       <section className="hero-wrap">
         <div className="container hero">
           <div className="hero-left">
-            <div className="status-pill">
-              <span className="dot"></span>
-              <span>All Systems Operational</span>
+            <div className="status-pill" aria-live="polite">
+              <span className={`dot ${liveStatus ? (liveStatus.ok ? 'dot-ok' : 'dot-error') : 'dot-idle'} ${checkingStatus ? 'dot-checking' : ''}`}></span>
+              <span>
+                {checkingStatus
+                  ? 'Checking API status…'
+                  : liveStatus
+                    ? (liveStatus.ok ? 'API Operational' : 'API Unavailable')
+                    : 'API status not checked'}
+              </span>
               <span className="pill-free">FREE</span>
             </div>
             <h1>
@@ -188,9 +203,9 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
                 Explore Endpoints ({ENDPOINTS.length})
                 <ArrowRightIcon size={15} />
               </a>
-              <button type="button" className="btn-secondary btn-lg" onClick={onPingLive}>
+              <button type="button" className="btn-secondary btn-lg" onClick={onPingLive} disabled={checkingStatus}>
                 <ActivityIcon size={15} />
-                Test Live /api/status
+                {checkingStatus ? 'Checking API…' : 'Test Live /api/status'}
               </button>
             </div>
             <div className="trust-row">
@@ -201,7 +216,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
                 <i className="check">✓</i> Open CORS
               </span>
               <span>
-                <i className="check">✓</i> &lt;50ms Latency
+                <i className="check">✓</i> Cloudflare Workers
               </span>
             </div>
           </div>
@@ -215,9 +230,9 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
                   <span className="wd green"></span>
                 </div>
                 <span className="win-title">api.adamsnyder.my.id</span>
-                <span className="win-latency">
+                <span className={`win-latency ${liveStatus ? (liveStatus.ok ? '' : 'win-latency-error') : 'win-latency-idle'}`}>
                   <BoltIcon size={12} />
-                  {liveStatus ? `${liveStatus.ms}ms` : '38ms'}
+                  {checkingStatus ? 'Checking…' : liveStatus ? (liveStatus.ok ? `${liveStatus.ms}ms` : 'Offline') : 'Not checked'}
                 </span>
               </div>
 
@@ -253,11 +268,15 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
 
               <div className="code-response">
                 <div className="resp-head">
-                  <span>{liveStatus ? 'LIVE /api/status RESPONSE' : 'SAMPLE RESPONSE'}</span>
-                  <span className="status-200">● 200 OK</span>
+                  <span>{liveStatus ? 'LIVE /api/status RESPONSE' : 'EXAMPLE RESPONSE'}</span>
+                  {liveStatus && (
+                    <span className={`status-200 ${liveStatus.ok ? '' : 'status-error'}`}>
+                      {liveStatus.httpStatus ? `HTTP ${liveStatus.httpStatus}` : 'OFFLINE'}
+                    </span>
+                  )}
                 </div>
                 {liveStatus ? (
-                  <pre>{JSON.stringify(liveStatus.data, null, 2)}</pre>
+                  <pre>{JSON.stringify(liveStatus.data ?? { status: false, error: liveStatus.error || 'API tidak dapat dijangkau' }, null, 2)}</pre>
                 ) : (
                   <pre>
                     {'{\n  '}
@@ -279,18 +298,18 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
 
       <div className="ticker-bar">
         <div className="ticker-track">
-          <span><i className="dot"></i> GET /api/status <b>200</b></span>
-          <span><i className="dot"></i> GET /api/chat <b>200</b></span>
-          <span><i className="dot"></i> GET /api/tools?action=sha256 <b>200</b></span>
-          <span><i className="dot"></i> GET /api/downloader <b>200</b></span>
-          <span><i className="dot"></i> GET /api/music <b>200</b></span>
-          <span><i className="dot"></i> GET /api/anime <b>200</b></span>
-          <span><i className="dot"></i> GET /api/canvas <b>200</b></span>
-          <span><i className="dot"></i> GET /api/random <b>200</b></span>
-          <span><i className="dot"></i> GET /api/status <b>200</b></span>
-          <span><i className="dot"></i> GET /api/chat <b>200</b></span>
-          <span><i className="dot"></i> GET /api/tools?action=sha256 <b>200</b></span>
-          <span><i className="dot"></i> GET /api/downloader <b>200</b></span>
+          <span><i className="dot"></i> GET /api/status <b>ROUTE</b></span>
+          <span><i className="dot"></i> GET /api/chat <b>ROUTE</b></span>
+          <span><i className="dot"></i> GET /api/tools?action=sha256 <b>ROUTE</b></span>
+          <span><i className="dot"></i> GET /api/downloader <b>ROUTE</b></span>
+          <span><i className="dot"></i> GET /api/music <b>ROUTE</b></span>
+          <span><i className="dot"></i> GET /api/anime <b>ROUTE</b></span>
+          <span><i className="dot"></i> GET /api/canvas <b>ROUTE</b></span>
+          <span><i className="dot"></i> GET /api/random <b>ROUTE</b></span>
+          <span><i className="dot"></i> GET /api/status <b>ROUTE</b></span>
+          <span><i className="dot"></i> GET /api/chat <b>ROUTE</b></span>
+          <span><i className="dot"></i> GET /api/tools?action=sha256 <b>ROUTE</b></span>
+          <span><i className="dot"></i> GET /api/downloader <b>ROUTE</b></span>
         </div>
       </div>
 
@@ -301,24 +320,24 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
               <PlugIcon size={18} />
             </span>
             <CountUp target={ENDPOINTS.length} />
-            <strong>Active endpoints</strong>
-            <p>Endpoint publik yang dapat diakses via HTTP</p>
+            <strong>Documented endpoints</strong>
+            <p>Endpoint yang tercantum di katalog SnyderAPI</p>
           </div>
           <div className="card stat-card reveal">
             <span className="stat-icon blue-bg">
               <ServerIcon size={18} />
             </span>
-            <CountUp target={99.9} suffix="%" />
-            <strong>Service uptime</strong>
-            <p>Ketersediaan jaringan terdistribusi</p>
+            <div className="stat-num">Edge</div>
+            <strong>Cloudflare Workers</strong>
+            <p>Runtime serverless untuk pemrosesan API</p>
           </div>
           <div className="card stat-card reveal">
             <span className="stat-icon red-bg">
               <ClockIcon size={18} />
             </span>
-            <CountUp target={50} prefix="<" suffix="ms" />
-            <strong>Avg latency</strong>
-            <p>Waktu respons singkat pada setiap permintaan</p>
+            <div className="stat-num">JSON</div>
+            <strong>Response format</strong>
+            <p>Format respons terstruktur untuk integrasi HTTP</p>
           </div>
           <div className="card stat-card reveal">
             <span className="stat-icon amber-bg">
