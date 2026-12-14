@@ -1,0 +1,6 @@
+{
+  "name": "snyder-api",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SnyderAPI - Modular Edge REST API & Portal (api.adamsnyder.my.id)"
+}

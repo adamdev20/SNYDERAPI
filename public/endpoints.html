@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Endpoints &amp; Playground — SnyderAPI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/style.css" />
+</head>
+<body>
+  <header class="navbar">
+  <div class="nav-inner">
+    <a href="/" class="brand">
+      <span class="brand-icon">&gt;_</span>
+      <span class="brand-text">
+        <strong>SnyderAPI</strong>
+        <small>Docs &amp; Playground</small>
+      </span>
+      <span class="badge-ver">v2.0</span>
+    </a>
+    <nav class="nav-pill">
+      <a href="/" class="">Home</a>
+      <a href="/endpoints.html" class="active">Endpoints</a>
+      <a href="/apikey.html" class="">API Key &amp; Docs</a>
+    </nav>
+    <div class="nav-actions">
+      <a href="/apikey.html" class="btn-primary">🔑 API Key</a>
+    </div>
+  </div>
+</header>
+
+  <main class="container">
+    <section class="page-header">
+      <span class="eyebrow">— ENDPOINT CATALOG &amp; LIVE PLAYGROUND</span>
+      <h1 style="font-size:2.4rem;letter-spacing:-.03em;margin:6px 0;">Jelajahi API Snyder</h1>
+      <p style="color:var(--muted);">Pilih kategori, klik endpoint, isi parameter, lalu eksekusi langsung dari browser ke cloud function.</p>
+      <input id="searchInput" class="search-bar" placeholder="Cari nama, path, atau deskripsi endpoint... (tekan / untuk fokus)" />
+      <div id="categoryBar" class="cat-pills"></div>
+    </section>
+
+    <div id="playgroundPanel" class="playground-box"></div>
+    <div id="endpointList" class="ep-grid"></div>
+  </main>
+
+  <footer class="footer">
+    <div class="container" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+      <span>© 2026 SnyderAPI · api.adamsnyder.my.id</span>
+      <span><a href="/">← Kembali ke Home</a></span>
+    </div>
+  </footer>
+
+  <script type="module" src="/assets/js/endpoints.js"></script>
+</body>
+</html>
