@@ -50,13 +50,16 @@
       <div class="search-wrap">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input id="searchInput" class="search-input" placeholder="Cari nama, path, atau deskripsi endpoint..." />
+        <button id="searchClear" class="search-clear" type="button" aria-label="Hapus pencarian" style="display:none;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
         <span class="search-kbd">/</span>
       </div>
 
       <div id="categoryBar" class="cat-pills"></div>
     </section>
 
-    <section id="categoryList" style="padding-bottom:40px;"></section>
+    <section id="categoryList" style="padding-bottom:48px;"></section>
   </main>
 
   <footer class="footer">
@@ -65,6 +68,8 @@
       <a href="/" style="color:#fff;">Kembali ke Home</a>
     </div>
   </footer>
+
+  <a href="#" class="scroll-top" aria-label="Scroll to top">↑</a>
 
   <script type="module" src="/assets/js/endpoints.js"></script>
 </body>

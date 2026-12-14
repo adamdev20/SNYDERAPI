@@ -17,5 +17,139 @@ export const ENDPOINTS = [
     path: '/api/status',
     description: 'Cek status server, versi API, uptime proses, dan timestamp real-time.',
     params: []
+  },
+  {
+    id: 'tools-utility',
+    category: 'Tools',
+    method: 'GET',
+    name: 'Developer Utilities (Hash, Base64, IP, UUID)',
+    path: '/api/tools',
+    description: 'Utilitas cepat untuk hashing SHA-256/MD5, encoding Base64, cek IP client, atau generate UUID v4.',
+    params: [
+      {
+        name: 'action',
+        type: 'string',
+        required: true,
+        defaultValue: 'sha256',
+        options: ['sha256', 'md5', 'base64', 'ip', 'uuid'],
+        helper: 'Pilih mode utilitas: sha256, md5, base64, ip, atau uuid.'
+      },
+      {
+        name: 'text',
+        type: 'string',
+        required: false,
+        defaultValue: 'SnyderAPI',
+        helper: 'Teks input yang akan diproses (dipakai untuk sha256, md5, dan base64).'
+      }
+    ]
+  },
+  {
+    id: 'ai-chat',
+    category: 'AI',
+    method: 'GET',
+    name: 'SnyderAI Chat',
+    path: '/api/chat',
+    description: 'Endpoint percakapan AI cepat untuk menjawab prompt teks secara langsung.',
+    params: [
+      {
+        name: 'text',
+        type: 'string',
+        required: true,
+        defaultValue: 'Halo SnyderAI!',
+        helper: 'Teks pertanyaan atau prompt yang ingin dikirim ke AI.'
+      }
+    ]
+  },
+  {
+    id: 'ai-music',
+    category: 'AI',
+    method: 'GET',
+    name: 'AI Music Generator',
+    path: '/api/music',
+    description: 'Generate metadata dan preview audio musik AI berdasarkan judul dan gaya musik.',
+    params: [
+      {
+        name: 'title',
+        type: 'string',
+        required: true,
+        defaultValue: 'Neon Horizon',
+        helper: 'Judul lagu atau tema musik yang ingin dibuat.'
+      },
+      {
+        name: 'style',
+        type: 'string',
+        required: false,
+        defaultValue: 'Synthwave',
+        helper: 'Genre atau nuansa musik (contoh: Synthwave, Lo-fi, Cinematic).'
+      }
+    ]
+  },
+  {
+    id: 'media-downloader',
+    category: 'Downloader',
+    method: 'GET',
+    name: 'Universal Media Downloader',
+    path: '/api/downloader',
+    description: 'Ekstrak informasi unduhan media HD dari tautan TikTok dan platform populer lainnya.',
+    params: [
+      {
+        name: 'url',
+        type: 'url',
+        required: true,
+        defaultValue: 'https://vt.tiktok.com/ZS2x9a9d',
+        helper: 'URL video atau media publik yang ingin diambil.'
+      }
+    ]
+  },
+  {
+    id: 'anime-quote',
+    category: 'Anime',
+    method: 'GET',
+    name: 'Random Anime Quote',
+    path: '/api/anime',
+    description: 'Ambil kutipan ikonik acak dari berbagai serial anime populer.',
+    params: []
+  },
+  {
+    id: 'canvas-banner',
+    category: 'Canvas',
+    method: 'GET',
+    name: 'Banner Card Generator',
+    path: '/api/canvas',
+    description: 'Konfigurasi kartu banner dinamis (1200x630) dengan pilihan tema visual.',
+    params: [
+      {
+        name: 'text',
+        type: 'string',
+        required: true,
+        defaultValue: 'SnyderAPI',
+        helper: 'Teks utama yang ditampilkan pada banner.'
+      },
+      {
+        name: 'theme',
+        type: 'string',
+        required: false,
+        defaultValue: 'crimson',
+        options: ['crimson', 'obsidian', 'neon', 'minimal'],
+        helper: 'Tema warna kartu banner.'
+      }
+    ]
+  },
+  {
+    id: 'random-hex',
+    category: 'Random',
+    method: 'GET',
+    name: 'Secure Random Hex Token',
+    path: '/api/random',
+    description: 'Generate string hex kriptografis acak dengan panjang karakter kustom (4–128).',
+    params: [
+      {
+        name: 'length',
+        type: 'number',
+        required: false,
+        defaultValue: '24',
+        helper: 'Panjang karakter output (minimal 4, maksimal 128).'
+      }
+    ]
   }
 ];

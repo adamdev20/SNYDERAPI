@@ -10,7 +10,8 @@ const ICONS = {
   shuffle: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>`,
   chevron: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>`,
   play: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>`,
-  copy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`
+  copy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+  check: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg>`
 };
 
 const state = {
@@ -21,6 +22,15 @@ const state = {
   codeLang: {}
 };
 
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function toast(msg) {
   let t = document.getElementById('snyd-toast');
   if (!t) {
@@ -29,9 +39,9 @@ function toast(msg) {
     document.body.appendChild(t);
   }
   t.textContent = msg;
-  t.style.opacity = '1';
+  t.classList.add('show');
   clearTimeout(window.__tToast);
-  window.__tToast = setTimeout(() => { t.style.opacity = '0'; }, 2200);
+  window.__tToast = setTimeout(() => { t.classList.remove('show'); }, 2200);
 }
 
 function buildUrl(ep) {
@@ -50,7 +60,8 @@ function buildUrl(ep) {
 
 function buildSnippet(ep, lang, fullUrl) {
   const localPath = `${ep.path}${fullUrl.includes('?') ? '?' + fullUrl.split('?')[1] : ''}`;
-  if (lang === 'curl') return `curl -X GET "${fullUrl}" \\\n  -H "Accept: application/json"`;
+  if (lang === 'curl') return `curl -X GET "${fullUrl}" \\
+  -H "Accept: application/json"`;
   if (lang === 'php') return `<?php\n$res = file_get_contents("${fullUrl}");\necho $res;`;
   return `const res = await fetch("${localPath}");\nconst data = await res.json();\nconsole.log(data);`;
 }
@@ -60,8 +71,11 @@ function render() {
   const list = document.getElementById('categoryList');
   const totalEl = document.getElementById('totalEndpoints');
   const catTotalEl = document.getElementById('totalCategories');
+  const clearBtn = document.getElementById('searchClear');
+
   if (totalEl) totalEl.textContent = ENDPOINTS.length;
   if (catTotalEl) catTotalEl.textContent = CATEGORIES.filter(c => c.id !== 'All').length;
+  if (clearBtn) clearBtn.style.display = state.query ? 'inline-grid' : 'none';
 
   catBar.innerHTML = CATEGORIES.map(cat => {
     const count = cat.id === 'All' ? ENDPOINTS.length : ENDPOINTS.filter(e => e.category === cat.id).length;
@@ -73,18 +87,54 @@ function render() {
       </button>`;
   }).join('');
 
+  const q = state.query.toLowerCase();
   const filtered = ENDPOINTS.filter(ep => {
     const matchCat = state.activeCat === 'All' || ep.category === state.activeCat;
-    const q = state.query.toLowerCase();
-    const matchQ = !q || ep.name.toLowerCase().includes(q) || ep.path.toLowerCase().includes(q) || ep.description.toLowerCase().includes(q);
+    const matchQ = !q ||
+      ep.name.toLowerCase().includes(q) ||
+      ep.path.toLowerCase().includes(q) ||
+      ep.description.toLowerCase().includes(q) ||
+      ep.category.toLowerCase().includes(q);
     return matchCat && matchQ;
   });
 
-  const catsToShow = CATEGORIES.filter(c => c.id !== 'All' && (state.activeCat === 'All' || state.activeCat === c.id));
+  // Jika memilih kategori spesifik (bukan 'All'), tampilkan langsung daftar endpoint tanpa header kategori berulang
+  if (state.activeCat !== 'All') {
+    const activeCatObj = CATEGORIES.find(c => c.id === state.activeCat);
+    if (!filtered.length) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <p>${q
+            ? `Tidak ada endpoint di kategori <strong>${escapeHtml(activeCatObj?.name || state.activeCat)}</strong> yang cocok dengan "<code>${escapeHtml(state.query)}</code>".`
+            : 'Belum ada endpoint di kategori ini. Tambahkan di <code>public/assets/js/data.js</code>.'}</p>
+          ${q ? `<button class="btn-secondary" style="margin-top:10px;" onclick="window.__clearSearch()">Reset pencarian</button>` : ''}
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = `<div class="ep-direct-list">${filtered.map(ep => renderEndpointCard(ep)).join('')}</div>`;
+    return;
+  }
+
+  // Jika tab 'Semua' aktif, kelompokkan per kategori dalam accordion
+  const catsToShow = CATEGORIES.filter(c => {
+    if (c.id === 'All') return false;
+    if (!q) return true;
+    return filtered.some(e => e.category === c.id);
+  });
+
+  if (!catsToShow.length) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <p>Tidak ada endpoint yang cocok dengan "<code>${escapeHtml(state.query)}</code>".</p>
+        <button class="btn-secondary" style="margin-top:10px;" onclick="window.__clearSearch()">Reset pencarian</button>
+      </div>`;
+    return;
+  }
 
   list.innerHTML = catsToShow.map(cat => {
     const eps = filtered.filter(e => e.category === cat.id);
-    const isOpen = state.openCats.has(cat.id);
+    const isOpen = q ? true : state.openCats.has(cat.id);
     return `
       <div class="cat-group ${isOpen ? 'open' : ''}" style="--accent:${cat.color};--accent-soft:${cat.soft};">
         <button class="cat-group-head" onclick="window.__toggleCat('${cat.id}')">
@@ -110,6 +160,20 @@ function render() {
   }).join('');
 }
 
+function renderParamField(ep, p) {
+  if (Array.isArray(p.options) && p.options.length) {
+    return `
+      <select class="param-input param-select" id="inp_${ep.id}_${p.name}"
+        onchange="window.__onParamInput('${ep.id}')">
+        ${p.options.map(opt => `<option value="${escapeHtml(opt)}" ${opt === (p.defaultValue || '') ? 'selected' : ''}>${escapeHtml(opt)}</option>`).join('')}
+      </select>`;
+  }
+  return `
+    <input class="param-input" id="inp_${ep.id}_${p.name}" value="${escapeHtml(p.defaultValue || '')}"
+      oninput="window.__onParamInput('${ep.id}')"
+      onkeydown="if(event.key==='Enter') window.__execute('${ep.id}')" />`;
+}
+
 function renderEndpointCard(ep) {
   const isOpen = state.openEps.has(ep.id);
   const fullUrl = buildUrl(ep);
@@ -119,13 +183,13 @@ function renderEndpointCard(ep) {
   return `
     <div class="ep-item ${isOpen ? 'open' : ''}">
       <button class="ep-summary" onclick="window.__toggleEp('${ep.id}')">
-        <div>
+        <div style="min-width:0;">
           <div class="ep-method-row">
-            <span class="method-badge">${ep.method}</span>
-            <strong class="ep-title">${ep.name}</strong>
+            <span class="method-badge">${escapeHtml(ep.method)}</span>
+            <strong class="ep-title">${escapeHtml(ep.name)}</strong>
           </div>
-          <code class="ep-path">${ep.path}</code>
-          <p class="ep-desc">${ep.description}</p>
+          <code class="ep-path">${escapeHtml(ep.path)}</code>
+          <p class="ep-desc">${escapeHtml(ep.description)}</p>
         </div>
         <span class="ep-expand-btn">${ICONS.chevron}</span>
       </button>
@@ -135,8 +199,8 @@ function renderEndpointCard(ep) {
           <div class="step-content">
             <div class="step-title">Request <small>· JSON output</small></div>
             <div class="url-bar">
-              <div class="url-preview" id="url_${ep.id}"><span class="get-tag">GET</span><span>${fullUrl}</span></div>
-              <button class="btn-copy-url" onclick="window.__copyUrl('${ep.id}')">${ICONS.copy} Salin URL</button>
+              <div class="url-preview" id="url_${ep.id}"><span class="get-tag">GET</span><span>${escapeHtml(fullUrl)}</span></div>
+              <button class="btn-copy-url" id="copy_url_btn_${ep.id}" onclick="window.__copyUrl('${ep.id}')">${ICONS.copy} Salin URL</button>
             </div>
           </div>
         </div>
@@ -147,13 +211,11 @@ function renderEndpointCard(ep) {
             ${ep.params.length ? ep.params.map(p => `
               <div class="param-block">
                 <div class="param-head">
-                  <label class="param-name">${p.name}${p.required ? ' *' : ''}</label>
-                  <span class="param-type">${p.type || 'string'}</span>
+                  <label class="param-name" for="inp_${ep.id}_${p.name}">${escapeHtml(p.name)}${p.required ? ' *' : ''}</label>
+                  <span class="param-type">${escapeHtml(p.type || 'string')}</span>
                 </div>
-                <input class="param-input" id="inp_${ep.id}_${p.name}" value="${p.defaultValue || ''}"
-                  oninput="window.__onParamInput('${ep.id}')"
-                  onkeydown="if(event.key==='Enter') window.__execute('${ep.id}')" />
-                <div class="param-helper">${p.helper || ''}</div>
+                ${renderParamField(ep, p)}
+                <div class="param-helper">${escapeHtml(p.helper || '')}</div>
               </div>`).join('') : `<div class="empty-cat" style="margin-bottom:10px;">Tanpa parameter. Langsung eksekusi.</div>`}
             <div class="exec-row">
               <button class="btn-execute" onclick="window.__execute('${ep.id}')">${ICONS.play} Execute Request</button>
@@ -176,8 +238,8 @@ function renderEndpointCard(ep) {
               ${['js', 'curl', 'php'].map(l => `<button class="code-tab-btn ${lang === l ? 'active' : ''}" onclick="window.__setLang('${ep.id}','${l}')">${l === 'js' ? 'fetch.js' : l}</button>`).join('')}
             </div>
             <div class="code-pre">
-              <button class="code-copy-mini" onclick="window.__copyCode('${ep.id}')">Copy</button>
-              <pre id="code_${ep.id}" style="white-space:pre-wrap;word-break:break-word;">${snippet}</pre>
+              <button class="code-copy-mini" id="copy_code_btn_${ep.id}" onclick="window.__copyCode('${ep.id}')">Copy</button>
+              <pre id="code_${ep.id}" style="white-space:pre-wrap;word-break:break-word;">${escapeHtml(snippet)}</pre>
             </div>
           </div>
         </div>
@@ -185,23 +247,83 @@ function renderEndpointCard(ep) {
     </div>`;
 }
 
-window.__setCat = (cat) => { state.activeCat = cat; if (cat !== 'All') state.openCats.add(cat); render(); };
-window.__toggleCat = (cat) => { state.openCats.has(cat) ? state.openCats.delete(cat) : state.openCats.add(cat); render(); };
-window.__toggleEp = (id) => { state.openEps.has(id) ? state.openEps.delete(id) : state.openEps.add(id); render(); };
-window.__setLang = (id, lang) => { state.codeLang[id] = lang; render(); };
+window.__setCat = (cat) => {
+  state.activeCat = cat;
+  if (cat !== 'All') {
+    state.openCats.add(cat);
+    const catEps = ENDPOINTS.filter(e => e.category === cat);
+    if (catEps.length && !catEps.some(e => state.openEps.has(e.id))) {
+      state.openEps.add(catEps[0].id);
+    }
+  }
+  render();
+};
+
+window.__toggleCat = (cat) => {
+  state.openCats.has(cat) ? state.openCats.delete(cat) : state.openCats.add(cat);
+  render();
+};
+
+window.__toggleEp = (id) => {
+  state.openEps.has(id) ? state.openEps.delete(id) : state.openEps.add(id);
+  render();
+};
+
+window.__setLang = (id, lang) => {
+  state.codeLang[id] = lang;
+  render();
+};
+
+window.__clearSearch = () => {
+  state.query = '';
+  const input = document.getElementById('searchInput');
+  if (input) {
+    input.value = '';
+    input.focus();
+  }
+  render();
+};
 
 window.__onParamInput = (id) => {
   const ep = ENDPOINTS.find(e => e.id === id);
   if (!ep) return;
   const fullUrl = buildUrl(ep);
   const urlEl = document.getElementById(`url_${id}`);
-  if (urlEl) urlEl.innerHTML = `<span class="get-tag">GET</span><span>${fullUrl}</span>`;
+  if (urlEl) urlEl.innerHTML = `<span class="get-tag">GET</span><span>${escapeHtml(fullUrl)}</span>`;
   const codeEl = document.getElementById(`code_${id}`);
   if (codeEl) codeEl.textContent = buildSnippet(ep, state.codeLang[id] || 'js', fullUrl);
 };
 
-window.__copyUrl = (id) => { const ep = ENDPOINTS.find(e => e.id === id); if (ep) { navigator.clipboard?.writeText(buildUrl(ep)); toast('URL berhasil disalin'); } };
-window.__copyCode = (id) => { const el = document.getElementById(`code_${id}`); if (el) navigator.clipboard?.writeText(el.textContent); toast('Kode integrasi disalin'); };
+window.__copyUrl = (id) => {
+  const ep = ENDPOINTS.find(e => e.id === id);
+  if (!ep) return;
+  navigator.clipboard?.writeText(buildUrl(ep));
+  const btn = document.getElementById(`copy_url_btn_${id}`);
+  if (btn) {
+    btn.classList.add('copied');
+    btn.innerHTML = `${ICONS.check} Tersalin`;
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = `${ICONS.copy} Salin URL`;
+    }, 1500);
+  }
+  toast('URL berhasil disalin');
+};
+
+window.__copyCode = (id) => {
+  const el = document.getElementById(`code_${id}`);
+  if (el) navigator.clipboard?.writeText(el.textContent);
+  const btn = document.getElementById(`copy_code_btn_${id}`);
+  if (btn) {
+    btn.classList.add('copied');
+    btn.textContent = 'Copied!';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.textContent = 'Copy';
+    }, 1500);
+  }
+  toast('Kode integrasi disalin');
+};
 
 window.__execute = async (id) => {
   const ep = ENDPOINTS.find(e => e.id === id);
@@ -229,14 +351,27 @@ window.__execute = async (id) => {
 
 document.addEventListener('DOMContentLoaded', () => {
   const params = new URLSearchParams(window.location.search);
-  if (params.get('cat') && CATEGORIES.some(c => c.id === params.get('cat'))) {
-    state.activeCat = params.get('cat');
-    state.openCats.add(params.get('cat'));
+  const catParam = params.get('cat');
+  if (catParam && CATEGORIES.some(c => c.id === catParam)) {
+    state.activeCat = catParam;
+    state.openCats.add(catParam);
+    const catEps = ENDPOINTS.filter(e => e.category === catParam);
+    if (catEps.length) state.openEps.add(catEps[0].id);
   }
   const input = document.getElementById('searchInput');
-  input?.addEventListener('input', (e) => { state.query = e.target.value.trim(); render(); });
+  const clearBtn = document.getElementById('searchClear');
+  input?.addEventListener('input', (e) => {
+    state.query = e.target.value.trim();
+    render();
+  });
+  clearBtn?.addEventListener('click', () => window.__clearSearch());
   document.addEventListener('keydown', (e) => {
-    if (e.key === '/' && document.activeElement !== input) { e.preventDefault(); input?.focus(); }
+    if (e.key === '/' && document.activeElement !== input) {
+      e.preventDefault();
+      input?.focus();
+    } else if (e.key === 'Escape' && document.activeElement === input && state.query) {
+      window.__clearSearch();
+    }
   });
   render();
 });

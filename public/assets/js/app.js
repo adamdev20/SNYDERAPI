@@ -50,9 +50,9 @@ function toast(msg) {
     document.body.appendChild(t);
   }
   t.textContent = msg;
-  t.style.opacity = '1';
+  t.classList.add('show');
   clearTimeout(window.__toastT);
-  window.__toastT = setTimeout(() => { t.style.opacity = '0'; }, 2200);
+  window.__toastT = setTimeout(() => { t.classList.remove('show'); }, 2200);
 }
 
 function animateCounters() {
