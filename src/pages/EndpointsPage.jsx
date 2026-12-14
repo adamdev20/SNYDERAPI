@@ -79,7 +79,8 @@ export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
     if (catId === 'All') url.searchParams.delete('cat');
     else url.searchParams.set('cat', catId);
     window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
-    window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+    // Category pills are in-page filters. Preserve the reader's current scroll
+    // position instead of moving the entire page when the selected category changes.
   };
 
   const toggleCat = (catId) => {

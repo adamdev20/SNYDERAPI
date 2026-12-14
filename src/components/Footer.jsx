@@ -26,34 +26,29 @@ export default function Footer({ navigate, compact = false, liveStatus = null })
   return (
     <>
       {compact ? (
-        <footer className="footer">
-          <div
-            className="container"
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '10px',
-              fontSize: '.82rem',
-              color: 'var(--muted)'
-            }}
-          >
-            <span>© 2026 SnyderAPI · api.adamsnyder.my.id</span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+        <footer className="footer footer-compact">
+          <div className="container footer-compact-inner">
+            <span className="footer-compact-copy">
+              © 2026 SnyderAPI · api.adamsnyder.my.id
+            </span>
+            <nav className="footer-compact-links" aria-label="Navigasi footer">
               <a
+                className="footer-compact-link footer-compact-wa"
                 href={SITE_CONFIG.whatsappChannelUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ color: '#4ade80', display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 600 }}
               >
                 <WhatsAppIcon size={14} />
-                {SITE_CONFIG.whatsappChannelLabel}
+                <span>{SITE_CONFIG.whatsappChannelLabel}</span>
               </a>
-              <a href="/" style={{ color: '#fff' }} onClick={(e) => handleNav(e, '/')}>
+              <a
+                className="footer-compact-link footer-compact-home"
+                href="/"
+                onClick={(e) => handleNav(e, '/')}
+              >
                 Kembali ke Home
               </a>
-            </div>
+            </nav>
           </div>
         </footer>
       ) : (

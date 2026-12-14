@@ -17,7 +17,12 @@
   --mono: 'JetBrains Mono', monospace;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  /* Reserve the scrollbar gutter so category changes cannot shift the layout. */
+  scrollbar-gutter: stable;
+}
 body {
   font-family: var(--sans);
   color: var(--text);
@@ -1280,4 +1285,49 @@ button:disabled {
 @media (max-width: 640px) {
   .integration-toggle { min-height: 46px; padding: 9px 10px; }
   .integration-content { padding: 9px; }
+}
+
+
+/* === Final layout stability fixes === */
+.footer-compact-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.footer-compact-copy {
+  display: block;
+  line-height: 1.5;
+}
+.footer-compact-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  min-width: 0;
+}
+.footer-compact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.footer-compact-wa {
+  color: #4ade80;
+  font-weight: 600;
+}
+.footer-compact-home {
+  color: #fff;
+}
+.footer-compact-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .footer-compact-inner { gap: 8px; }
+  .footer-compact-links { gap: 6px 14px; }
 }
