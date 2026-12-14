@@ -47,17 +47,12 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
 
   const snippet = useMemo(() => {
     if (lang === 'curl') {
-      return `curl -X GET "${fullUrl}" \
-  -H "Accept: application/json"`;
+      return `curl -X GET "${fullUrl}" \\\n  -H "Accept: application/json"`;
     }
     if (lang === 'php') {
-      return `<?php
-$res = file_get_contents("${fullUrl}");
-echo $res;`;
+      return `<?php\n$res = file_get_contents("${fullUrl}");\necho $res;`;
     }
-    return `const res = await fetch("${localPath}");
-const data = await res.json();
-console.log(data);`;
+    return `const res = await fetch("${localPath}");\nconst data = await res.json();\nconsole.log(data);`;
   }, [lang, fullUrl, localPath]);
 
   const handleParamChange = (name, value) => {

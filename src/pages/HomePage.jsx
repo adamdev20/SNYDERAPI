@@ -16,75 +16,57 @@ import {
 
 const HERO_SNIPPETS = {
   js: {
-    plain: `// Javascript · Fetch API
-const res = await fetch("https://api.adamsnyder.my.id/api/chat?text=Hello");
-const data = await res.json();
-console.log(data.result);`,
+    plain: `// Javascript · Fetch API\nconst res = await fetch("https://api.adamsnyder.my.id/api/chat?text=Hello");\nconst data = await res.json();\nconsole.log(data.result);`,
     render: () => (
       <>
         <span className="ln">1</span> <span className="cm">// Javascript · Fetch API</span>
-        {'
-'}
+        {'\n'}
         <span className="ln">2</span> <span className="kw">const</span> res = <span className="kw">await</span>{' '}
         <span className="fn">fetch</span>(
         <span className="str">"https://api.adamsnyder.my.id/api/chat?text=Hello"</span>);
-        {'
-'}
+        {'\n'}
         <span className="ln">3</span> <span className="kw">const</span> data = <span className="kw">await</span> res.
         <span className="fn">json</span>();
-        {'
-'}
+        {'\n'}
         <span className="ln">4</span> console.<span className="fn">log</span>(data.result);
       </>
     )
   },
   curl: {
-    plain: `# cURL · Terminal
-curl -X GET "https://api.adamsnyder.my.id/api/chat?text=Hello" \
-  -H "Accept: application/json"`,
+    plain: `# cURL · Terminal\ncurl -X GET "https://api.adamsnyder.my.id/api/chat?text=Hello" \\\n  -H "Accept: application/json"`,
     render: () => (
       <>
         <span className="ln">1</span> <span className="cm"># cURL · Terminal</span>
-        {'
-'}
+        {'\n'}
         <span className="ln">2</span> curl -X GET{' '}
-        <span className="str">"https://api.adamsnyder.my.id/api/chat?text=Hello"</span> \{'
-'}
+        <span className="str">"https://api.adamsnyder.my.id/api/chat?text=Hello"</span> \{'\n'}
         <span className="ln">3</span>   -H <span className="str">"Accept: application/json"</span>
       </>
     )
   },
   php: {
-    plain: `// PHP · file_get_contents
-$json = file_get_contents("https://api.adamsnyder.my.id/api/status");
-$data = json_decode($json, true);
-echo $data['service'];`,
+    plain: `// PHP · file_get_contents\n$json = file_get_contents("https://api.adamsnyder.my.id/api/status");\n$data = json_decode($json, true);\necho $data['service'];`,
     render: () => (
       <>
         <span className="ln">1</span> <span className="cm">// PHP · file_get_contents</span>
-        {'
-'}
+        {'\n'}
         <span className="ln">2</span> $json = <span className="fn">file_get_contents</span>(
         <span className="str">"https://api.adamsnyder.my.id/api/status"</span>);
-        {'
-'}
+        {'\n'}
         <span className="ln">3</span> $data = <span className="fn">json_decode</span>($json,{' '}
         <span className="kw">true</span>);
-        {'
-'}
+        {'\n'}
         <span className="ln">4</span> <span className="kw">echo</span> $data[
         <span className="str">'service'</span>];
       </>
     )
   },
   shell: {
-    plain: `# Shell · wget
-wget -qO- "https://api.adamsnyder.my.id/api/anime"`,
+    plain: `# Shell · wget\nwget -qO- "https://api.adamsnyder.my.id/api/anime"`,
     render: () => (
       <>
         <span className="ln">1</span> <span className="cm"># Shell · wget</span>
-        {'
-'}
+        {'\n'}
         <span className="ln">2</span> wget -qO-{' '}
         <span className="str">"https://api.adamsnyder.my.id/api/anime"</span>
       </>
@@ -243,15 +225,12 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
                   <pre>{JSON.stringify(liveStatus.data, null, 2)}</pre>
                 ) : (
                   <pre>
-                    {'{
-  '}
+                    {'{\n  '}
                     <span className="str-key">"status"</span>: <span className="bool">true</span>,
-                    {'
-  '}
+                    {'\n  '}
                     <span className="str-key">"result"</span>:{' '}
                     <span className="str">"Hello! How can I help you today?"</span>
-                    {'
-}'}
+                    {'\n}'}
                   </pre>
                 )}
               </div>
