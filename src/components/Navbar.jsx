@@ -2,8 +2,7 @@ import React from 'react';
 import {
   TerminalIcon,
   HomeIcon,
-  LayersIcon,
-  ActivityIcon
+  LayersIcon
 } from './Icons.jsx';
 
 export default function Navbar({ route, navigate, onPingLive, liveStatus }) {
@@ -17,16 +16,32 @@ export default function Navbar({ route, navigate, onPingLive, liveStatus }) {
   return (
     <header className="navbar">
       <div className="nav-inner">
-        <a href="/" className="brand" onClick={(e) => handleLink(e, '/')}>
-          <span className="brand-icon">
-            <TerminalIcon size={17} />
-          </span>
-          <span className="brand-text">
-            <strong>SnyderAPI</strong>
-            <small>api.adamsnyder.my.id</small>
-          </span>
-          <span className="badge-ver">v2.0</span>
-        </a>
+        <div className="nav-top-row">
+          <a href="/" className="brand" onClick={(e) => handleLink(e, '/')}>
+            <span className="brand-icon">
+              <TerminalIcon size={17} />
+            </span>
+            <span className="brand-text">
+              <strong>SnyderAPI</strong>
+              <small>api.adamsnyder.my.id</small>
+            </span>
+            <span className="badge-ver">v2.0</span>
+          </a>
+
+          <div className="nav-actions">
+            <button
+              type="button"
+              className="btn-status-pill"
+              onClick={onPingLive}
+              title="Cek status live /api/status"
+            >
+              <span className="dot"></span>
+              <span className="status-label">
+                {liveStatus ? `${liveStatus.ms}ms` : 'Ping API'}
+              </span>
+            </button>
+          </div>
+        </div>
 
         <nav className="nav-pill" aria-label="Main navigation">
           <a
@@ -46,20 +61,6 @@ export default function Navbar({ route, navigate, onPingLive, liveStatus }) {
             <span>Endpoints</span>
           </a>
         </nav>
-
-        <div className="nav-actions">
-          <button
-            type="button"
-            className="btn-status-pill"
-            onClick={onPingLive}
-            title="Cek status live /api/status"
-          >
-            <span className="dot"></span>
-            <span className="status-label">
-              {liveStatus ? `${liveStatus.ms}ms` : 'Ping API'}
-            </span>
-          </button>
-        </div>
       </div>
     </header>
   );

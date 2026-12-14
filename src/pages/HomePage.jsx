@@ -12,8 +12,10 @@ import {
   PlugIcon,
   ShieldCheckIcon,
   FlameIcon,
-  CategoryIcon
+  CategoryIcon,
+  WhatsAppIcon
 } from '../components/Icons.jsx';
+import { SITE_CONFIG } from '../config/site.js';
 
 const HERO_SNIPPETS = {
   js: {
@@ -538,11 +540,13 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive }) 
               Buka Playground →
             </a>
             <a
-              href="/endpoints?cat=Tools"
-              className="btn-ghost btn-lg"
-              onClick={(e) => handleGoTo(e, '/endpoints?cat=Tools')}
+              href={SITE_CONFIG.whatsappChannelUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-whatsapp btn-lg"
             >
-              Lihat Katalog API
+              <WhatsAppIcon size={17} />
+              {SITE_CONFIG.whatsappChannelLabel}
             </a>
           </div>
         </div>

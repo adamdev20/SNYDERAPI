@@ -1,5 +1,6 @@
 import React from 'react';
-import { TerminalIcon } from './Icons.jsx';
+import { TerminalIcon, WhatsAppIcon } from './Icons.jsx';
+import { SITE_CONFIG } from '../config/site.js';
 
 export default function Footer({ navigate, compact = false }) {
   const handleNav = (e, to) => {
@@ -16,6 +17,7 @@ export default function Footer({ navigate, compact = false }) {
             style={{
               display: 'flex',
               justifyContent: 'space-between',
+              alignItems: 'center',
               flexWrap: 'wrap',
               gap: '10px',
               fontSize: '.82rem',
@@ -23,9 +25,20 @@ export default function Footer({ navigate, compact = false }) {
             }}
           >
             <span>© 2026 SnyderAPI · api.adamsnyder.my.id</span>
-            <a href="/" style={{ color: '#fff' }} onClick={(e) => handleNav(e, '/')}>
-              Kembali ke Home
-            </a>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+              <a
+                href={SITE_CONFIG.whatsappChannelUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: '#4ade80', display: 'inline-flex', alignItems: 'center', gap: '5px', fontWeight: 600 }}
+              >
+                <WhatsAppIcon size={14} />
+                {SITE_CONFIG.whatsappChannelLabel}
+              </a>
+              <a href="/" style={{ color: '#fff' }} onClick={(e) => handleNav(e, '/')}>
+                Kembali ke Home
+              </a>
+            </div>
           </div>
         </footer>
       ) : (
@@ -47,18 +60,24 @@ export default function Footer({ navigate, compact = false }) {
               <h4>NAVIGASI</h4>
               <ul>
                 <li>
-                  <a href="/endpoints" onClick={(e) => handleNav(e, '/endpoints')}>
-                    Endpoint Catalog
-                  </a>
-                </li>
-                <li>
                   <a href="/" onClick={(e) => handleNav(e, '/')}>
                     Home
                   </a>
                 </li>
                 <li>
-                  <a href="/endpoints?cat=AI" onClick={(e) => handleNav(e, '/endpoints?cat=AI')}>
-                    AI Endpoints
+                  <a href="/endpoints" onClick={(e) => handleNav(e, '/endpoints')}>
+                    Endpoints
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={SITE_CONFIG.whatsappChannelUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="footer-wa-link"
+                  >
+                    <WhatsAppIcon size={14} />
+                    <span>{SITE_CONFIG.whatsappChannelLabel}</span>
                   </a>
                 </li>
               </ul>
