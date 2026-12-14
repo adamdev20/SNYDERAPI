@@ -241,7 +241,6 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
           <div className="ep-method-row">
             <span className="method-badge">{ep.method}</span>
             <strong className="ep-title">{ep.name}</strong>
-            <span className="ep-access-badge" title="Dokumentasi menyatakan API dapat digunakan tanpa API key">NO API KEY</span>
           </div>
           <code className="ep-path">{ep.path}</code>
           <p className="ep-desc">{ep.description}</p>

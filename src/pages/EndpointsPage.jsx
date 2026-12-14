@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { CATEGORIES, ENDPOINTS } from '../data/endpoints.js';
 import EndpointCard from '../components/EndpointCard.jsx';
+import { SITE_CONFIG } from '../config/site.js';
+import { copyText } from '../utils/clipboard.js';
 import {
   SearchIcon,
   CloseIcon,
   ChevronDownIcon,
-  CategoryIcon
+  CategoryIcon,
+  CopyIcon
 } from '../components/Icons.jsx';
 
 export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
@@ -19,6 +22,16 @@ export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
   // Category selection is the default; endpoint playgrounds stay collapsed until requested.
   const [openEps, setOpenEps] = useState(() => new Set());
   const searchRef = useRef(null);
+  const baseUrl = `https://${SITE_CONFIG.domain}`;
+
+  const handleCopyBaseUrl = async () => {
+    try {
+      await copyText(baseUrl);
+      onToast?.('Base URL berhasil disalin');
+    } catch (error) {
+      onToast?.(error.message || 'Gagal menyalin Base URL');
+    }
+  };
 
   useEffect(() => {
     if (initialCat && CATEGORIES.some((c) => c.id === initialCat)) {
@@ -137,6 +150,14 @@ export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
               <strong>{totalCategories}</strong> kategori. Pilih endpoint, isi parameter,
               lalu eksekusi langsung dari browser.
             </p>
+            <div className="catalog-base-url">
+              <span className="catalog-base-label">BASE URL</span>
+              <code>{baseUrl}</code>
+              <button type="button" onClick={handleCopyBaseUrl} aria-label="Salin API base URL">
+                <CopyIcon size={13} />
+                <span>Copy</span>
+              </button>
+            </div>
           </div>
 
           {activeCat === 'All' && !q && (
