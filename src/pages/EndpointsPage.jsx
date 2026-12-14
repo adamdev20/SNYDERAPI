@@ -8,23 +8,27 @@ import {
   CategoryIcon
 } from '../components/Icons.jsx';
 
-export default function EndpointsPage({ initialCat = 'All', onToast }) {
+export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
   const [activeCat, setActiveCat] = useState(() =>
-    CATEGORIES.some((c) => c.id === initialCat) ? initialCat : 'All'
+    CATEGORIES.some((c) => c.id === initialCat) ? initialCat : 'Tools'
   );
   const [query, setQuery] = useState('');
   const [openCats, setOpenCats] = useState(() => {
-    const firstCat = CATEGORIES.find((c) => c.id !== 'All');
-    return firstCat ? new Set([firstCat.id]) : new Set();
+    return new Set(['Tools']);
   });
   const [openEps, setOpenEps] = useState(() => {
-    return ENDPOINTS.length > 0 ? new Set([ENDPOINTS[0].id]) : new Set();
+    const preferredCategory = initialCat === 'All' ? 'Tools' : initialCat;
+    const firstEndpoint = ENDPOINTS.find((endpoint) => endpoint.category === preferredCategory) || ENDPOINTS[0];
+    return firstEndpoint ? new Set([firstEndpoint.id]) : new Set();
   });
   const searchRef = useRef(null);
 
   useEffect(() => {
     if (initialCat && CATEGORIES.some((c) => c.id === initialCat)) {
       setActiveCat(initialCat);
+      const preferredCategory = initialCat === 'All' ? 'Tools' : initialCat;
+      const firstEndpoint = ENDPOINTS.find((endpoint) => endpoint.category === preferredCategory) || ENDPOINTS[0];
+      if (firstEndpoint) setOpenEps(new Set([firstEndpoint.id]));
     }
   }, [initialCat]);
 
@@ -63,6 +67,10 @@ export default function EndpointsPage({ initialCat = 'All', onToast }) {
 
   const selectCategory = (catId) => {
     setActiveCat(catId);
+    const preferredCategory = catId === 'All' ? 'Tools' : catId;
+    const firstEndpoint = ENDPOINTS.find((endpoint) => endpoint.category === preferredCategory) || ENDPOINTS[0];
+    if (firstEndpoint) setOpenEps(new Set([firstEndpoint.id]));
+    if (catId === 'All') setOpenCats(new Set(['Tools']));
     const url = new URL(window.location.href);
     if (catId === 'All') url.searchParams.delete('cat');
     else url.searchParams.set('cat', catId);

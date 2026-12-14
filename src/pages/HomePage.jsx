@@ -6,16 +6,8 @@ import {
   BoltIcon,
   CopyIcon,
   CheckIcon,
-  CodeBracketsIcon,
-  ServerIcon,
-  ClockIcon,
-  PlugIcon,
-  ShieldCheckIcon,
-  FlameIcon,
-  CategoryIcon,
-  WhatsAppIcon
+  CategoryIcon
 } from '../components/Icons.jsx';
-import { SITE_CONFIG } from '../config/site.js';
 import { copyText } from '../utils/clipboard.js';
 
 const HERO_SNIPPETS = {
@@ -85,41 +77,15 @@ const HERO_SNIPPETS = {
   }
 };
 
+
 const CATEGORY_DESCRIPTIONS = {
-  Tools: 'Utilitas pemrosesan teks seperti hashing SHA-256/MD5, encoding Base64, UUID, dan status server.',
-  AI: 'Layanan percakapan berbasis AI dan pembuatan metadata musik dari parameter teks.',
-  Downloader: 'Ekstraksi tautan unduhan media video, gambar, maupun audio dari berbagai platform publik.',
-  Anime: 'Koleksi kutipan acak lengkap dengan nama karakter dan judul serial anime.',
-  Canvas: 'Generator konfigurasi kartu banner dinamis dengan pilihan tema tampilan.',
-  Random: 'Pembuat token heksadesimal acak untuk kebutuhan pengujian dan sistem.'
+  Tools: 'Status layanan dan utilitas untuk kebutuhan developer.',
+  AI: 'Endpoint pemrosesan teks dan metadata berbasis prompt.',
+  Downloader: 'Ekstraksi informasi media dari tautan platform publik.',
+  Anime: 'Kutipan acak beserta karakter dan judul serial anime.',
+  Canvas: 'Konfigurasi banner dengan pilihan teks dan tema.',
+  Random: 'Data acak sederhana untuk eksperimen dan testing.'
 };
-
-function CountUp({ target, prefix = '', suffix = '' }) {
-  const [val, setVal] = useState(0);
-
-  useEffect(() => {
-    let cur = 0;
-    const step = Math.max(target / 32, 0.1);
-    const timer = setInterval(() => {
-      cur += step;
-      if (cur >= target) {
-        cur = target;
-        clearInterval(timer);
-      }
-      setVal(cur);
-    }, 24);
-    return () => clearInterval(timer);
-  }, [target]);
-
-  const formatted = Number.isInteger(target) ? Math.floor(val) : val.toFixed(1);
-  return (
-    <div className="stat-num">
-      {prefix}
-      {formatted}
-      {suffix}
-    </div>
-  );
-}
 
 export default function HomePage({ navigate, onToast, liveStatus, onPingLive, checkingStatus = false }) {
   const [codeLang, setCodeLang] = useState('js');
@@ -130,20 +96,24 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
   useEffect(() => {
     const root = mainRef.current;
     if (!root) return;
-    const els = root.querySelectorAll('.reveal');
-    const obs = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((en) => {
-          if (en.isIntersecting) {
-            en.target.classList.add('in');
-            obs.unobserve(en.target);
-          }
-        });
-      },
-      { threshold: 0.1 }
-    );
-    els.forEach((el) => obs.observe(el));
-    return () => obs.disconnect();
+    const elements = root.querySelectorAll('.reveal');
+
+    if (!('IntersectionObserver' in window)) {
+      elements.forEach((element) => element.classList.add('in'));
+      return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08 });
+
+    elements.forEach((element) => observer.observe(element));
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => () => window.clearTimeout(copyTimerRef.current), []);
@@ -161,12 +131,12 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
     }
   };
 
-  const handleGoTo = (e, path) => {
-    e.preventDefault();
+  const handleGoTo = (event, path) => {
+    event.preventDefault();
     navigate(path);
   };
 
-  const showcaseCats = CATEGORIES.filter((c) => c.id !== 'All');
+  const showcaseCats = CATEGORIES.filter((category) => category.id !== 'All');
 
   return (
     <main ref={mainRef}>
@@ -184,47 +154,48 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
               </span>
               <span className="pill-free">FREE</span>
             </div>
+
             <h1>
               The API portal
               <br />
               built for <span className="accent">builders.</span>
             </h1>
             <p className="hero-desc">
-              REST API publik gratis dengan format respons JSON yang siap diintegrasikan
-              ke website, bot Telegram maupun WhatsApp, serta alur automasi — tersedia di{' '}
-              <strong>api.adamsnyder.my.id</strong>.
+              REST API publik dengan respons JSON untuk website, bot, dan automasi.
+              Jelajahi endpoint, lihat contoh kode, lalu uji langsung dari browser.
             </p>
+
             <div className="hero-cta">
               <a
                 href="/endpoints"
                 className="btn-primary btn-lg"
-                onClick={(e) => handleGoTo(e, '/endpoints')}
+                onClick={(event) => handleGoTo(event, '/endpoints')}
               >
-                Explore Endpoints ({ENDPOINTS.length})
+                Explore {ENDPOINTS.length} Endpoints
                 <ArrowRightIcon size={15} />
               </a>
-              <button type="button" className="btn-secondary btn-lg" onClick={onPingLive} disabled={checkingStatus}>
+              <button
+                type="button"
+                className="btn-secondary btn-lg"
+                onClick={onPingLive}
+                disabled={checkingStatus}
+              >
                 <ActivityIcon size={15} />
-                {checkingStatus ? 'Checking API…' : 'Test Live /api/status'}
+                {checkingStatus ? 'Checking API…' : 'Test API status'}
               </button>
             </div>
+
             <div className="trust-row">
-              <span>
-                <i className="check">✓</i> Tanpa API key
-              </span>
-              <span>
-                <i className="check">✓</i> Open CORS
-              </span>
-              <span>
-                <i className="check">✓</i> Cloudflare Workers
-              </span>
+              <span><i className="check">✓</i> Tanpa API key</span>
+              <span><i className="check">✓</i> JSON response</span>
+              <span><i className="check">✓</i> HTTPS</span>
             </div>
           </div>
 
           <div className="hero-right">
             <div className="code-card">
               <div className="terminal-topbar">
-                <div className="win-dots">
+                <div className="win-dots" aria-hidden="true">
                   <span className="wd red"></span>
                   <span className="wd yellow"></span>
                   <span className="wd green"></span>
@@ -237,7 +208,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
               </div>
 
               <div className="code-tabs">
-                <div className="tabs-left">
+                <div className="tabs-left" role="tablist" aria-label="Bahasa contoh kode">
                   {[
                     { id: 'js', label: 'fetch.js' },
                     { id: 'curl', label: 'cURL' },
@@ -247,6 +218,8 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
                     <button
                       key={tab.id}
                       type="button"
+                      role="tab"
+                      aria-selected={codeLang === tab.id}
                       className={`code-tab ${codeLang === tab.id ? 'active' : ''}`}
                       onClick={() => setCodeLang(tab.id)}
                     >
@@ -258,13 +231,14 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
                   type="button"
                   className={`copy-btn ${copied ? 'copied' : ''}`}
                   onClick={handleCopyHero}
+                  aria-label="Salin contoh kode"
                 >
                   {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
                   {copied ? 'Copied' : 'Copy'}
                 </button>
               </div>
 
-              <pre className="code-body">{(HERO_SNIPPETS[codeLang] || HERO_SNIPPETS.js).render()}</pre>
+              <pre className="code-body" role="tabpanel">{(HERO_SNIPPETS[codeLang] || HERO_SNIPPETS.js).render()}</pre>
 
               <div className="code-response">
                 <div className="resp-head">
@@ -282,11 +256,11 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
                     {'{\n  '}
                     <span className="str-key">"status"</span>: <span className="bool">true</span>,
                     {'\n  '}
-                    <span className="str-key">"model"</span>:{' '}
-                    <span className="str">"snyder-fast-v2"</span>,
+                    <span className="str-key">"service"</span>:{' '}
+                    <span className="str">"SnyderAPI"</span>,
                     {'\n  '}
-                    <span className="str-key">"result"</span>:{' '}
-                    <span className="str">"Halo! Saya SnyderAI. Ada yang bisa dibantu?"</span>
+                    <span className="str-key">"format"</span>:{' '}
+                    <span className="str">"application/json"</span>
                     {'\n}'}
                   </pre>
                 )}
@@ -296,278 +270,47 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
         </div>
       </section>
 
-      <div className="ticker-bar">
-        <div className="ticker-track">
-          <span><i className="dot"></i> GET /api/status <b>ROUTE</b></span>
-          <span><i className="dot"></i> GET /api/chat <b>ROUTE</b></span>
-          <span><i className="dot"></i> GET /api/tools?action=sha256 <b>ROUTE</b></span>
-          <span><i className="dot"></i> GET /api/downloader <b>ROUTE</b></span>
-          <span><i className="dot"></i> GET /api/music <b>ROUTE</b></span>
-          <span><i className="dot"></i> GET /api/anime <b>ROUTE</b></span>
-          <span><i className="dot"></i> GET /api/canvas <b>ROUTE</b></span>
-          <span><i className="dot"></i> GET /api/random <b>ROUTE</b></span>
-          <span><i className="dot"></i> GET /api/status <b>ROUTE</b></span>
-          <span><i className="dot"></i> GET /api/chat <b>ROUTE</b></span>
-          <span><i className="dot"></i> GET /api/tools?action=sha256 <b>ROUTE</b></span>
-          <span><i className="dot"></i> GET /api/downloader <b>ROUTE</b></span>
-        </div>
-      </div>
-
-      <section className="container stats-section" id="stats">
-        <div className="stats-grid">
-          <div className="card stat-card reveal">
-            <span className="stat-icon green-bg">
-              <PlugIcon size={18} />
-            </span>
-            <CountUp target={ENDPOINTS.length} />
-            <strong>Documented endpoints</strong>
-            <p>Endpoint yang tercantum di katalog SnyderAPI</p>
-          </div>
-          <div className="card stat-card reveal">
-            <span className="stat-icon blue-bg">
-              <ServerIcon size={18} />
-            </span>
-            <div className="stat-num">Edge</div>
-            <strong>Cloudflare Workers</strong>
-            <p>Runtime serverless untuk pemrosesan API</p>
-          </div>
-          <div className="card stat-card reveal">
-            <span className="stat-icon red-bg">
-              <ClockIcon size={18} />
-            </span>
-            <div className="stat-num">JSON</div>
-            <strong>Response format</strong>
-            <p>Format respons terstruktur untuk integrasi HTTP</p>
-          </div>
-          <div className="card stat-card reveal">
-            <span className="stat-icon amber-bg">
-              <CodeBracketsIcon size={18} />
-            </span>
-            <CountUp target={showcaseCats.length} />
-            <strong>API categories</strong>
-            <p>Mencakup Tools, AI, Downloader, Media &amp; lainnya</p>
-          </div>
-        </div>
-      </section>
-
       <section className="container categories-showcase" id="categories">
         <div className="section-head-row">
           <div>
-            <span className="eyebrow eyebrow-dash">API CATEGORIES</span>
-            <h2>Pilih kategori layanan</h2>
+            <span className="eyebrow eyebrow-dash">API DIRECTORY</span>
+            <h2>Find the right endpoint.</h2>
+            <p className="catalog-sub">
+              {showcaseCats.length} kategori · {ENDPOINTS.length} endpoint terdokumentasi.
+            </p>
           </div>
           <a
             href="/endpoints"
             className="btn-secondary"
-            onClick={(e) => handleGoTo(e, '/endpoints')}
+            onClick={(event) => handleGoTo(event, '/endpoints')}
           >
-            Semua Endpoint
-            <ArrowRightIcon size={14} />
+            Buka playground <ArrowRightIcon size={14} />
           </a>
         </div>
 
         <div className="cat-cards-grid">
-          {showcaseCats.map((cat) => {
-            const count = ENDPOINTS.filter((ep) => ep.category === cat.id).length;
+          {showcaseCats.map((category) => {
+            const count = ENDPOINTS.filter((endpoint) => endpoint.category === category.id).length;
             return (
               <a
-                key={cat.id}
-                href={`/endpoints?cat=${encodeURIComponent(cat.id)}`}
+                key={category.id}
+                href={`/endpoints?cat=${encodeURIComponent(category.id)}`}
                 className="card cat-showcase-card reveal"
-                style={{ '--cat-color': cat.color, '--cat-soft': cat.soft }}
-                onClick={(e) => handleGoTo(e, `/endpoints?cat=${encodeURIComponent(cat.id)}`)}
+                style={{ '--cat-color': category.color, '--cat-soft': category.soft }}
+                onClick={(event) => handleGoTo(event, `/endpoints?cat=${encodeURIComponent(category.id)}`)}
               >
                 <div className="cat-sc-top">
                   <span className="cat-sc-icon">
-                    <CategoryIcon name={cat.icon} size={18} />
+                    <CategoryIcon name={category.icon} size={18} />
                   </span>
                   <span className="cat-sc-badge">{count} API</span>
                 </div>
-                <h3>{cat.name}</h3>
-                <p>{CATEGORY_DESCRIPTIONS[cat.id] || `Lihat & uji endpoint kategori ${cat.name} di playground.`}</p>
+                <h3>{category.name}</h3>
+                <p>{CATEGORY_DESCRIPTIONS[category.id] || `Lihat endpoint ${category.name}.`}</p>
+                <span className="cat-sc-link">Jelajahi <ArrowRightIcon size={13} /></span>
               </a>
             );
           })}
-        </div>
-      </section>
-
-      <section className="container advantages-section" id="advantages">
-        <div className="adv-left">
-          <span className="eyebrow eyebrow-dash">PLATFORM OVERVIEW</span>
-          <h2>
-            Built for speed,
-            <br />
-            styled for
-            <br />
-            builders.
-          </h2>
-          <p>
-            Setiap endpoint dirancang dengan struktur respons yang konsisten agar mudah
-            diintegrasikan ke berbagai aplikasi, layanan bot, maupun skrip automasi.
-          </p>
-          <a
-            href="/endpoints"
-            className="btn-dark"
-            onClick={(e) => handleGoTo(e, '/endpoints')}
-          >
-            Buka API Playground
-            <ArrowRightIcon size={15} />
-          </a>
-        </div>
-
-        <div className="adv-grid">
-          <div className="card feature-card reveal">
-            <span className="feat-icon purple-bg">&lt;/&gt;</span>
-            <h3>Consistent JSON Schema</h3>
-            <p>
-              Seluruh endpoint mengembalikan format JSON terstruktur sehingga mudah
-              diparsing di klien web maupun server.
-            </p>
-          </div>
-          <div className="card feature-card reveal">
-            <span className="feat-icon amber-bg">
-              <BoltIcon size={18} />
-            </span>
-            <h3>Low-Latency Edge</h3>
-            <p>
-              Diproses melalui jaringan edge global untuk menjaga waktu respons tetap
-              cepat dan stabil.
-            </p>
-          </div>
-          <div className="card feature-card reveal">
-            <span className="feat-icon red-bg">
-              <ShieldCheckIcon size={18} />
-            </span>
-            <h3>Open CORS &amp; HTTPS</h3>
-            <p>
-              Mendukung akses lintas domain dan enkripsi HTTPS sehingga dapat langsung
-              dipanggil dari browser maupun backend.
-            </p>
-          </div>
-          <div className="card feature-card reveal">
-            <span className="feat-icon green-bg">
-              <CategoryIcon name="sparkles" size={18} />
-            </span>
-            <h3>No API Key Required</h3>
-            <p>
-              Dapat diakses langsung tanpa pendaftaran akun maupun token autentikasi,
-              dilengkapi konsol uji coba interaktif.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="container pricing-section" id="pricing">
-        <span className="eyebrow center eyebrow-dash">PRICING · SINGLE TIER</span>
-        <h2 className="center">No surprise invoices.</h2>
-        <p className="sub center">
-          Tersedia gratis untuk kebutuhan pengembangan, bot, dan proyek komunitas.
-        </p>
-
-        <div className="pricing-card reveal">
-          <div className="pricing-top">
-            <div className="pricing-title">
-              <FlameIcon size={18} />
-              <strong>Free Access</strong>
-            </div>
-            <span className="pill-free">FREE</span>
-          </div>
-          <p className="pricing-desc">Akses terbuka ke seluruh endpoint dan dokumentasi interaktif.</p>
-
-          <div className="price-row">
-            <span className="price">$0</span>
-            <span className="per">/ month</span>
-          </div>
-
-          <hr className="divider" />
-
-          <ul className="pricing-list">
-            <li>
-              <span className="tick">✓</span> Akses semua kategori endpoint aktif
-            </li>
-            <li>
-              <span className="tick">✓</span> Tanpa API key &amp; tanpa registrasi
-            </li>
-            <li>
-              <span className="tick">✓</span> Live sandbox console dengan snippet multi-bahasa
-            </li>
-            <li>
-              <span className="tick">✓</span> Mendukung GET query &amp; POST JSON body
-            </li>
-          </ul>
-
-          <a
-            href="/endpoints"
-            className="btn-primary btn-full"
-            onClick={(e) => handleGoTo(e, '/endpoints')}
-          >
-            Mulai Eksplorasi Endpoint
-            <ArrowRightIcon size={15} />
-          </a>
-        </div>
-      </section>
-
-      <section className="container faq-section" id="faq">
-        <span className="eyebrow center eyebrow-dash">KNOWLEDGE BASE</span>
-        <h2 className="center">Common questions.</h2>
-
-        <div className="faq-list">
-          <details className="faq-item" open>
-            <summary>
-              Bagaimana cara memanggil endpoint di SnyderAPI? <span className="chev">⌄</span>
-            </summary>
-            <p>
-              Pilih endpoint pada halaman katalog, isi parameter yang diperlukan, lalu
-              kirim permintaan HTTP menggunakan metode GET maupun POST. Respons akan
-              dikembalikan dalam format JSON.
-            </p>
-          </details>
-          <details className="faq-item">
-            <summary>
-              Apakah perlu API key untuk memanggil endpoint? <span className="chev">⌄</span>
-            </summary>
-            <p>
-              Tidak perlu. Semua endpoint publik langsung merespons JSON dengan header
-              CORS terbuka.
-            </p>
-          </details>
-          <details className="faq-item">
-            <summary>
-              Bahasa pemrograman apa saja yang didukung? <span className="chev">⌄</span>
-            </summary>
-            <p>
-              Semua bahasa yang mendukung HTTP request: JavaScript/TypeScript, Python,
-              PHP, Go, Rust, maupun cURL di terminal.
-            </p>
-          </details>
-        </div>
-      </section>
-
-      <section className="container cta-section">
-        <div className="cta-banner reveal">
-          <h2>Siap membangun sesuatu?</h2>
-          <p>
-            Pilih endpoint, isi parameter, lalu eksekusi langsung dari browser tanpa
-            install apa pun.
-          </p>
-          <div className="cta-buttons">
-            <a
-              href="/endpoints"
-              className="btn-primary btn-lg"
-              onClick={(e) => handleGoTo(e, '/endpoints')}
-            >
-              Buka Playground →
-            </a>
-            <a
-              href={SITE_CONFIG.whatsappChannelUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-whatsapp btn-lg"
-            >
-              <WhatsAppIcon size={17} />
-              {SITE_CONFIG.whatsappChannelLabel}
-            </a>
-          </div>
         </div>
       </section>
     </main>

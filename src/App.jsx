@@ -10,7 +10,7 @@ function parseLocation() {
   const params = new URLSearchParams(window.location.search);
   return {
     route: pathname === '/endpoints' ? '/endpoints' : '/',
-    cat: params.get('cat') || 'All'
+    cat: params.has('cat') ? (params.get('cat') || 'Tools') : 'Tools'
   };
 }
 
