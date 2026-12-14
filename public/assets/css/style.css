@@ -461,7 +461,16 @@ h2.center { font-size: clamp(1.9rem, 5vw, 2.25rem); text-align: center; letter-s
 }
 .response-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; font-size: 0.68rem; color: var(--muted); }
 
-.code-tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+.ep-body .code-tabs {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding-bottom: 0;
+  border-bottom: none;
+  flex-wrap: wrap;
+}
 .code-tab-btn {
   background: var(--bg-card); border: 1px solid var(--border); color: var(--muted);
   font-family: var(--mono); font-size: 0.72rem; padding: 5px 9px; border-radius: 6px; cursor: pointer;

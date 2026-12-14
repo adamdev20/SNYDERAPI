@@ -1,4 +1,4 @@
-import { CATEGORIES, ENDPOINTS } from './data.js';
+import { CATEGORIES, ENDPOINTS } from './data.js?v=3';
 
 const ICONS = {
   grid: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`,
@@ -17,8 +17,8 @@ const ICONS = {
 const state = {
   activeCat: 'All',
   query: '',
-  openCats: new Set(['Tools']),
-  openEps: new Set(['status-health']),
+  openCats: new Set(),
+  openEps: new Set(),
   codeLang: {}
 };
 
@@ -251,10 +251,6 @@ window.__setCat = (cat) => {
   state.activeCat = cat;
   if (cat !== 'All') {
     state.openCats.add(cat);
-    const catEps = ENDPOINTS.filter(e => e.category === cat);
-    if (catEps.length && !catEps.some(e => state.openEps.has(e.id))) {
-      state.openEps.add(catEps[0].id);
-    }
   }
   render();
 };
@@ -355,8 +351,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (catParam && CATEGORIES.some(c => c.id === catParam)) {
     state.activeCat = catParam;
     state.openCats.add(catParam);
-    const catEps = ENDPOINTS.filter(e => e.category === catParam);
-    if (catEps.length) state.openEps.add(catEps[0].id);
   }
   const input = document.getElementById('searchInput');
   const clearBtn = document.getElementById('searchClear');
