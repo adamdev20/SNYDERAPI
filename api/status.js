@@ -8,6 +8,7 @@ module.exports = async (req, res) => {
     version: "2.0.0",
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
+    runtime: "Vercel Serverless",
     operational: true
   });
 };
