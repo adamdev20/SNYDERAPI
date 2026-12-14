@@ -526,3 +526,50 @@ h2.center { font-size: clamp(1.9rem, 5vw, 2.25rem); text-align: center; letter-s
   .pg-grid { grid-template-columns: 1fr; }
   .search-kbd { display: none; }
 }
+
+/* Fix code window scrollbar & tab overlap */
+.code-card {
+  overflow: hidden;
+}
+.code-tabs {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.code-body,
+.response-box pre,
+.code-pre pre {
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+  overflow-x: hidden !important;
+}
+.code-body::-webkit-scrollbar,
+.response-box::-webkit-scrollbar,
+.code-pre::-webkit-scrollbar {
+  display: none;
+}
+
+/* Float badge tidak menutupi tab */
+.float-tl {
+  top: -22px;
+  left: 8px;
+  z-index: 2;
+}
+@media (max-width: 900px) {
+  .float-tl, .float-br { display: none; }
+}
+
+/* Empty state kategori */
+.empty-cat {
+  color: var(--muted);
+  font-size: 0.84rem;
+  padding: 12px 0 4px;
+}
+.empty-cat code {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  padding: 1px 6px;
+  border-radius: 5px;
+  color: #fca5a5;
+}
