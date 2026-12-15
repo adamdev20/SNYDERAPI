@@ -99,15 +99,14 @@ export const ENDPOINTS = [
     method: 'GET',
     name: 'All In One Downloader',
     path: '/api/downloader',
-    description:
-      'Mengekstrak tautan unduhan video, gambar, dan audio dari berbagai platform publik seperti TikTok, Instagram Reels/Post, YouTube, Facebook, X/Twitter, Threads, Pinterest, dan SoundCloud.',
+    description: 'Ambil tautan unduhan dari TikTok, Reels/Post Instagram, YouTube, dan Facebook. Respons berisi field provider yang dipakai.',
     params: [
       {
         name: 'url',
         type: 'url',
         required: true,
         defaultValue: 'https://vt.tiktok.com/ZS2x9a9d',
-        helper: 'Masukkan URL media publik yang ingin diambil tautan unduhannya.'
+        helper: 'Link TikTok, Instagram Reels/Post, YouTube, atau Facebook (publik).'
       },
       {
         name: 'type',

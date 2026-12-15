@@ -57,6 +57,28 @@ snyder-api/
 
 ---
 
+## Downloader (TikTok · Instagram · YouTube · Facebook)
+
+```text
+functions/api/downloader.js          # route: validasi → deteksi → resolve → provider → hasil seragam
+functions/api/_downloader/
+├── platforms.js                     # daftar platform + deteksi hostname + resolve short link
+├── core.js                          # HTTP helper, format hasil, runner fallback, filter ?type=
+└── providers/
+    ├── index.js                     # URUTAN provider = prioritas (1 baris per provider)
+    ├── tikwm.js                     # TikTok
+    ├── cobalt.js                    # TikTok/IG/YT/FB (self-host: COBALT_API_URL, COBALT_API_KEY)
+    └── community.js                 # agregator gratis (edit daftar ENDPOINTS bila ada yang mati)
+```
+
+- **Tambah sumber baru:** buat `providers/nama.js` (`{ id, platforms, run(ctx) }`) + 1 baris di `providers/index.js`.
+- **Tambah platform:** 1 entri di `platforms.js`.
+- **Cek sumber mana yang hidup:** `npm run check:dl -- <url> [<url>...]` (butuh internet).
+- **Paling stabil:** self-host [cobalt](https://github.com/imputnet/cobalt) lalu set `COBALT_API_URL` & `COBALT_API_KEY` (`wrangler secret put COBALT_API_KEY`).
+- Tidak ada downloader gratis yang dijamin 100% — sumber pihak ketiga bisa berubah. Karena itu ada fallback berurutan, dan error 502 menyertakan `tried` (provider mana gagal & alasannya).
+
+---
+
 ## Cara Menambah Fitur / Endpoint Baru (3 Langkah)
 
 1. **Buat file handler** di `functions/api/nama-fitur.js` (bisa copy dari `functions/api/_template.js`):

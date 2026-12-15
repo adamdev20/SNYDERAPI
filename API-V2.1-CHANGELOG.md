@@ -22,3 +22,9 @@
 
 ## Deploy
 Tambah binding Workers AI sudah ada di `wrangler.jsonc` (`"ai": {"binding":"AI"}`). Pastikan akun Cloudflare mengaktifkan Workers AI.
+
+## Downloader rewrite
+Fokus TikTok, Instagram (Reels/Post), YouTube, Facebook. Dipecah jadi `_downloader/` (platforms, core, providers/*).
+Dihapus: parser HTML langsung TikTok/Instagram (rapuh) dan platform di luar 4 target (kini 400 + daftar `supported`).
+Baru: deteksi platform berbasis hostname, short-link hanya di-resolve untuk host whitelist, hasil seragam + field `provider`,
+`tried` pada error 502, filter `type` terpusat, `npm run check:dl`.
