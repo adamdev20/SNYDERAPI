@@ -1,29 +1,10 @@
-import { errorResponse, getParams, optionsResponse } from '../_utils.js';
-import {
-  createDownloadResponse,
-  isTikTokUrl,
-  normalizeDownloads,
-  resolveShortUrl,
-  streamMedia,
-  validateDownloaderParams
-} from './_shared.js';
-
-export const onRequestOptions = () => optionsResponse();
+import { CHROME_UA, isTikTokUrl } from './_shared.js';
+import { cobaltProvider, createDownloaderHandlers, requestJson, validMediaUrl } from './_engine.js';
 
 const TIKWM_API = 'https://www.tikwm.com/api/';
-const REQUEST_TIMEOUT = 12000;
+const TIKWM_PERMANENT = /(parsing is failed|private|removed|deleted|not exist|unavailable)/i;
 
-function validMediaUrl(value) {
-  if (typeof value !== 'string' || !value.trim()) return null;
-  try {
-    const url = new URL(value.trim());
-    return ['http:', 'https:'].includes(url.protocol) ? url.toString() : null;
-  } catch {
-    return null;
-  }
-}
-
-function normalizeTikWM(data, requestedType) {
+export function normalizeTikWM(data, requestedType) {
   if (!data || typeof data !== 'object') return null;
   const downloads = [];
   const add = (value, quality, type, format) => {
@@ -33,7 +14,7 @@ function normalizeTikWM(data, requestedType) {
     downloads.push({ quality, type, format, url });
   };
 
-  // TikWM may return a slideshow, a normal video, and its original audio.
+  // TikWM bisa mengembalikan slideshow, video biasa, dan audio asli.
   if (Array.isArray(data.images)) {
     data.images.forEach((image, index) => {
       const url = typeof image === 'string' ? image : image?.url || image?.src;
@@ -71,103 +52,68 @@ function normalizeTikWM(data, requestedType) {
   };
 }
 
-async function fetchTikWM(targetUrl, requestedType) {
-  const body = new URLSearchParams({
-    url: targetUrl,
-    count: '12',
-    cursor: '0',
-    web: '1',
-    hd: '1'
-  }).toString();
+const tikwmProvider = {
+  name: 'tikwm',
+  maxAttempts: 3, // akses gratis TikWM dibatasi 1 req/detik → retry setelah jeda
+  enabled: () => true,
+  async run({ url, rawUrl, requestedType }) {
+    let last = { result: null, reason: 'tikwm_no_media' };
 
-  let response;
-  try {
-    response = await fetch(TIKWM_API, {
-      method: 'POST',
-      redirect: 'follow',
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT),
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
-        Accept: 'application/json, text/plain, */*',
-        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-        Referer: 'https://www.tikwm.com/',
-        Origin: 'https://www.tikwm.com'
-      },
-      body
-    });
-  } catch (error) {
-    return { result: null, reason: error?.name === 'TimeoutError' ? 'tikwm_timeout' : 'tikwm_unreachable' };
-  }
+    for (const target of new Set([url, rawUrl])) {
+      const { response, payload, reason } = await requestJson(
+        TIKWM_API,
+        {
+          method: 'POST',
+          headers: {
+            'User-Agent': CHROME_UA,
+            Accept: 'application/json, text/plain, */*',
+            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+            Referer: 'https://www.tikwm.com/',
+            Origin: 'https://www.tikwm.com'
+          },
+          body: new URLSearchParams({ url: target, count: '12', cursor: '0', web: '1', hd: '1' }).toString()
+        },
+        12000
+      );
 
-  let payload;
-  try {
-    payload = await response.json();
-  } catch {
-    return { result: null, reason: `tikwm_invalid_json_http_${response.status}` };
-  }
-
-  if (!response.ok || payload?.code !== 0 || !payload?.data) {
-    return { result: null, reason: payload?.msg || `tikwm_http_${response.status}` };
-  }
-
-  return {
-    result: normalizeTikWM(payload.data, requestedType),
-    reason: null
-  };
-}
-
-export const onRequestGet = async ({ request }) => {
-  const params = await getParams(request);
-  if (String(params.mode || '').toLowerCase() === 'stream') {
-    return streamMedia(request, params);
-  }
-
-  const validated = validateDownloaderParams(params, ['auto', 'video', 'audio']);
-  if (validated.error) return validated.error;
-
-  const { rawUrl, requestedType } = validated;
-  const resolvedUrl = await resolveShortUrl(rawUrl);
-  if (!isTikTokUrl(resolvedUrl)) {
-    return errorResponse('Endpoint ini khusus URL TikTok. Gunakan /api/downloader/instagram untuk Instagram.', 400, {
-      expected_platform: 'tiktok'
-    });
-  }
-
-  const urlsToTry = [...new Set([resolvedUrl, rawUrl])];
-  let extracted = null;
-  let reason = null;
-  for (const target of urlsToTry) {
-    const attempt = await fetchTikWM(target, requestedType);
-    if (attempt.result) {
-      extracted = attempt.result;
-      break;
-    }
-    reason = attempt.reason;
-  }
-
-  const result = normalizeDownloads(extracted, requestedType);
-  if (!result) {
-    return errorResponse(
-      'TikWM belum mengembalikan media untuk URL ini. Pastikan konten TikTok bersifat publik, lalu coba lagi.',
-      502,
-      {
-        platform: 'tiktok',
-        source: 'TikWM',
-        requested_type: requestedType,
-        reason: reason || 'requested_type_not_available',
-        source_url: rawUrl
+      if (reason) {
+        last = { result: null, reason: `tikwm_${reason}`, retryable: true };
+        continue;
       }
-    );
-  }
 
-  return createDownloadResponse(
-    request,
-    result,
-    'tiktok',
-    rawUrl,
-    resolvedUrl,
-    'TikTok Downloader (TikWM)'
-  );
+      const msg = String(payload?.msg || '');
+      if (/limit/i.test(msg)) {
+        return { result: null, reason: 'tikwm_rate_limited', retryable: true, retryAfterMs: 1200 };
+      }
+
+      if (response.ok && payload?.code === 0 && payload?.data) {
+        const result = normalizeTikWM(payload.data, requestedType);
+        if (result) return { result };
+        return { result: null, reason: 'requested_type_not_available', permanent: true };
+      }
+
+      last = {
+        result: null,
+        reason: msg || `tikwm_http_${response.status}`,
+        permanent: TIKWM_PERMANENT.test(msg),
+        retryable: response.status >= 500 || response.status === 429
+      };
+    }
+
+    return last;
+  }
 };
 
-export const onRequestPost = onRequestGet;
+const handlers = createDownloaderHandlers({
+  platform: 'tiktok',
+  serviceLabel: 'TikTok Downloader (multi-provider)',
+  allowedTypes: ['auto', 'video', 'audio'],
+  isPlatformUrl: isTikTokUrl,
+  wrongPlatformMessage: 'Endpoint ini khusus URL TikTok. Gunakan /api/downloader/instagram untuk Instagram.',
+  // Urutan = prioritas. Cobalt (self-hosted) hanya aktif jika COBALT_API_URL diisi.
+  providers: [tikwmProvider, cobaltProvider('tiktok')]
+});
+
+export const onRequestOptions = handlers.onRequestOptions;
+export const onRequestGet = handlers.onRequestGet;
+export const onRequestPost = handlers.onRequestPost;

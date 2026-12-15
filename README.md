@@ -76,20 +76,38 @@ Semua handler didaftarkan melalui `functions/api/index.js`. Registry tersebut me
 
 ### Downloader
 
+Kedua endpoint memakai **rantai multi-provider**: provider dicoba berurutan, tiap provider punya retry dan jeda cerdas, provider yang down otomatis di-skip sementara (circuit breaker 45 detik), dan hasil sukses di-cache 5 menit lewat Cloudflare Cache API. Respons menyertakan `provider` (yang berhasil) dan `attempts` (jejak percobaan) untuk debugging.
+
 **TikTok — `/api/downloader/tiktok`**
 
-- Menggunakan provider TikWM (`POST https://www.tikwm.com/api/`) seperti implementasi yang sebelumnya berfungsi.
-- TikWM tetap menjadi provider khusus TikTok; tidak diganti dengan SSSTik atau EasyDown.
-- Parameter `url` wajib; `type` mendukung `auto`, `video`, atau `audio`.
-- Hasil video, slideshow/foto, audio, author, thumbnail, durasi, dan statistik dinormalisasi ke format SnyderAPI.
+1. TikWM (`POST https://www.tikwm.com/api/`) — gratis, tanpa kunci. Batas gratis 1 request/detik; saat kena limit, engine menunggu ±1,2 detik lalu retry otomatis (maks. 3 percobaan).
+2. Cobalt self-hosted — aktif jika `COBALT_API_URL` diisi. Tanpa rate limit pihak ketiga.
+
+Parameter `url` wajib; `type`: `auto`, `video`, `audio`. Slideshow/foto, audio, author, thumbnail, durasi, dan statistik dinormalisasi.
 
 **Instagram — `/api/downloader/instagram`**
 
-- Menggunakan EasyDown Instagram API (`POST https://api.easydown.org/api/v1/platforms/instagram/parse`).
-- Mendukung URL publik Reel, Reels, post, TV, dan link share yang didukung provider; carousel dipertahankan sebagai beberapa item media.
-- Parameter `type` mendukung `auto`, `video`, atau `image`.
-- Token dibaca dari Cloudflare environment secret `EASYDOWN_API_TOKEN`; jangan hardcode token ke source code atau frontend.
-- Konten private, dihapus, login-only, atau tidak tersedia di upstream tetap dapat gagal.
+1. Cobalt self-hosted — aktif jika `COBALT_API_URL` diisi.
+2. EasyDown (`POST https://api.easydown.org/api/v1/platforms/instagram/parse`) — aktif jika `EASYDOWN_API_TOKEN` diisi.
+3. Halaman embed publik Instagram — tanpa kunci, best-effort, hanya post/reel publik.
+
+Parameter `type`: `auto`, `video`, `image`. Carousel dipertahankan sebagai beberapa item.
+
+**Environment variables (Cloudflare → Settings → Variables and Secrets)**
+
+| Nama | Wajib | Keterangan |
+| --- | --- | --- |
+| `COBALT_API_URL` | Disarankan | URL instance Cobalt milik sendiri, mis. `https://cobalt.domainkamu.com` |
+| `COBALT_API_KEY` | Opsional | Dipakai jika instance Cobalt memakai API key (`Authorization: Api-Key ...`) |
+| `EASYDOWN_API_TOKEN` | Opsional | Token EasyDown untuk Instagram |
+
+```bash
+npx wrangler secret put COBALT_API_URL
+npx wrangler secret put COBALT_API_KEY
+npx wrangler secret put EASYDOWN_API_TOKEN
+```
+
+**Soal "unlimited"**: tidak ada provider pihak ketiga yang benar-benar unlimited dan bebas gagal. Satu-satunya jalur tanpa batas dari pihak luar adalah instance Cobalt milik sendiri (batasnya hanya kapasitas server kamu). Instance publik `api.cobalt.tools` memakai bot protection dan tidak boleh dipakai untuk proyek lain tanpa izin. Cloudflare Workers paket Free juga punya batas 100.000 request/hari dan 50 subrequest per request.
 
 Kedua endpoint mendukung `GET` dan `POST` JSON. Hasil media dari host CDN yang diizinkan dapat disalurkan melalui relay SnyderAPI dengan `mode=stream`. URL relay dibatasi ke host media TikTok/SSSTik/Instagram dan mendukung header `Range`.
 
@@ -159,11 +177,19 @@ Deploy Worker:
 npx wrangler deploy
 ```
 
-Pastikan binding static assets `ASSETS` tetap tersedia di konfigurasi Worker seperti yang dipakai oleh `worker/index.js`. Instagram memerlukan Cloudflare secret `EASYDOWN_API_TOKEN`. Atur secret pada Worker/Pages project sebelum menggunakan endpoint Instagram; TikTok via TikWM tidak memerlukan secret tambahan.
+Pastikan binding static assets `ASSETS` tetap tersedia di konfigurasi Worker seperti yang dipakai oleh `worker/index.js`. Semua secret downloader bersifat opsional: tanpa secret apa pun TikTok jalan via TikWM dan Instagram via halaman embed, tetapi keandalan terbaik didapat dengan `COBALT_API_URL`.
 
 ---
 
 ## Changelog
+
+### 2026-12-15 — Downloader anti-gagal (multi-provider)
+
+- Tambah `_engine.js`: rantai provider, retry dengan jeda, circuit breaker, Cache API 5 menit, dan handler factory bersama.
+- TikTok: TikWM + retry saat kena limit 1 req/detik, fallback ke Cobalt.
+- Instagram: Cobalt → EasyDown → embed publik. Token EasyDown tidak lagi wajib.
+- Respons kini memuat `provider` dan `attempts`.
+- Tambah `tests/downloader.test.mjs` (`npm test`).
 
 ### 2026-12-15 — Downloader provider correction
 

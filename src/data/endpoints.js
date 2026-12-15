@@ -90,7 +90,7 @@ export const ENDPOINTS = [
     method: 'GET',
     name: 'TikTok Downloader',
     path: '/api/downloader/tiktok',
-    description: 'Mengambil pilihan media dari tautan TikTok publik melalui halaman downloader SSSTik. Mendukung video dan audio jika disediakan sumber.',
+    description: 'Mengambil video, slideshow, dan audio dari tautan TikTok publik lewat beberapa provider dengan retry dan fallback otomatis (TikWM, Cobalt).',
     params: [
       {
         name: 'url',
@@ -115,7 +115,7 @@ export const ENDPOINTS = [
     method: 'GET',
     name: 'Instagram Reels Downloader',
     path: '/api/downloader/instagram',
-    description: 'Mengambil media dari Reel atau video Post Instagram publik melalui halaman embed publik Instagram.',
+    description: 'Mengambil media Reel, Post, dan carousel Instagram publik lewat beberapa provider dengan fallback otomatis (Cobalt, EasyDown, embed publik).',
     params: [
       {
         name: 'url',
