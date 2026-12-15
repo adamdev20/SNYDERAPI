@@ -97,6 +97,8 @@ async function fetchInstagramPublicMedia(canonicalUrl, shortcode) {
   ];
   const candidates = [...new Set(embedUrls)];
   let lastReason = 'instagram_embed_empty';
+  let lastStatus = null;
+  let retryAfterSeconds = null;
 
   for (const targetUrl of candidates) {
     try {
@@ -113,7 +115,12 @@ async function fetchInstagramPublicMedia(canonicalUrl, shortcode) {
       );
 
       if (!response.ok) {
+        lastStatus = response.status;
+        const retryAfter = Number(response.headers.get('retry-after') || 0);
+        retryAfterSeconds = retryAfter > 0 ? retryAfter : null;
         lastReason = `instagram_embed_http_${response.status}`;
+        // Respect Instagram's rate limit instead of sending more requests.
+        if (response.status === 429) return { result: null, reason: lastReason, status: 429, retryAfterSeconds };
         continue;
       }
 
@@ -144,13 +151,17 @@ async function fetchInstagramPublicMedia(canonicalUrl, shortcode) {
       if (result) return { result, reason: null };
       lastReason = 'instagram_public_page_no_media';
     } else {
+      lastStatus = response.status;
+      const retryAfter = Number(response.headers.get('retry-after') || 0);
+      retryAfterSeconds = retryAfter > 0 ? retryAfter : null;
       lastReason = `instagram_public_page_http_${response.status}`;
+      if (response.status === 429) return { result: null, reason: lastReason, status: 429, retryAfterSeconds };
     }
   } catch (error) {
     lastReason = error?.name === 'TimeoutError' ? 'instagram_public_page_timeout' : 'instagram_public_page_network';
   }
 
-  return { result: null, reason: lastReason };
+  return { result: null, reason: lastReason, status: lastStatus, retryAfterSeconds };
 }
 
 export const onRequestGet = async ({ request }) => {
@@ -177,17 +188,20 @@ export const onRequestGet = async ({ request }) => {
     });
   }
 
-  const { result: extracted, reason } = await fetchInstagramPublicMedia(resolvedUrl, shortcode);
+  const { result: extracted, reason, status: upstreamStatus, retryAfterSeconds } = await fetchInstagramPublicMedia(resolvedUrl, shortcode);
   const result = normalizeDownloads(extracted, requestedType);
   if (!result) {
     return errorResponse(
-      'Instagram tidak memberikan media publik yang bisa dibaca. Pastikan Reel/Post tidak privat, tidak dihapus, dan dapat dibuka tanpa login.',
-      502,
+      upstreamStatus === 429
+        ? 'Instagram sedang membatasi request dari server SnyderAPI. Tunggu sebelum mencoba lagi; request tambahan dihentikan agar tidak memperparah pembatasan.'
+        : 'Instagram tidak memberikan media publik yang bisa dibaca. Pastikan Reel/Post tidak privat, tidak dihapus, dan dapat dibuka tanpa login.',
+      upstreamStatus === 429 ? 429 : 502,
       {
         platform: 'instagram',
         source: 'Instagram public embed/page',
         requested_type: requestedType,
         reason: reason || 'requested_type_not_available',
+        ...(retryAfterSeconds ? { retry_after_seconds: retryAfterSeconds } : {}),
         source_url: rawUrl
       }
     );

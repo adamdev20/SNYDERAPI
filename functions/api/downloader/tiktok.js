@@ -15,7 +15,7 @@ import {
 
 export const onRequestOptions = () => optionsResponse();
 
-const SSSTIK_HOME = 'https://ssstik.io/id';
+const SSSTIK_HOME_CANDIDATES = ['https://ssstik.io/', 'https://ssstik.io/id'];
 const SSSTIK_SUBMIT = 'https://ssstik.io/abc?url=dl';
 
 function decodeBase64Url(value) {
@@ -128,51 +128,96 @@ function parseSsstikResults(html) {
   };
 }
 
+function extractSsstikToken(html) {
+  const patterns = [
+    /\btt\s*:\s*["'`]([\w-]+)["'`]/i,
+    /["']tt["']\s*:\s*["'`]([\w-]+)["'`]/i,
+    /\btt\s*=\s*["'`]([\w-]+)["'`]/i,
+    /name=["']tt["'][^>]*value=["']([^"']+)["']/i,
+    /value=["']([^"']+)["'][^>]*name=["']tt["']/i,
+    /data-tt=["']([^"']+)["']/i
+  ];
+
+  for (const pattern of patterns) {
+    const match = html.match(pattern);
+    if (match?.[1]) return decodeHtml(match[1]);
+  }
+  return null;
+}
+
+function cookieHeaderFrom(response) {
+  const raw = response.headers.get('set-cookie') || '';
+  return raw
+    .split(/,(?=[^;,\s]+=)/)
+    .map((part) => part.split(';', 1)[0].trim())
+    .filter(Boolean)
+    .join('; ');
+}
+
 async function fetchFromSsstik(targetUrl) {
-  let home;
-  try {
-    home = await fetchText(
-      SSSTIK_HOME,
-      {
-        method: 'GET',
-        headers: {
-          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
-        }
-      },
-      9000
-    );
-  } catch (error) {
-    return { result: null, reason: error?.name === 'TimeoutError' ? 'ssstik_timeout' : 'ssstik_unreachable' };
+  let home = null;
+  let homeUrl = null;
+  let token = null;
+  let lastHomeReason = 'ssstik_form_token_missing';
+
+  // The site serves slightly different markup on its root and localized page.
+  // Try both pages, but never attempt to bypass a challenge or CAPTCHA.
+  for (const candidate of SSSTIK_HOME_CANDIDATES) {
+    try {
+      const fetched = await fetchText(
+        candidate,
+        {
+          method: 'GET',
+          headers: {
+            Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
+            'Cache-Control': 'no-cache',
+            'Sec-Fetch-Dest': 'document',
+            'Sec-Fetch-Mode': 'navigate',
+            'Sec-Fetch-Site': 'none',
+            'Upgrade-Insecure-Requests': '1'
+          }
+        },
+        9000
+      );
+
+      if (!fetched.response.ok) {
+        lastHomeReason = `ssstik_home_http_${fetched.response.status}`;
+        continue;
+      }
+
+      const pageToken = extractSsstikToken(fetched.text);
+      if (pageToken) {
+        home = fetched;
+        homeUrl = candidate;
+        token = pageToken;
+        break;
+      }
+
+      lastHomeReason = /captcha|turnstile|verify you are human|access denied|cloudflare/i.test(fetched.text)
+        ? 'ssstik_challenge'
+        : 'ssstik_form_token_missing';
+    } catch (error) {
+      lastHomeReason = error?.name === 'TimeoutError' ? 'ssstik_timeout' : 'ssstik_unreachable';
+    }
   }
 
-  if (!home.response.ok) {
-    return { result: null, reason: `ssstik_home_http_${home.response.status}` };
-  }
+  if (!home || !homeUrl || !token) return { result: null, reason: lastHomeReason };
 
-  const tokenMatch =
-    home.text.match(/\btt\s*:\s*["']([\w-]+)["']/i) ||
-    home.text.match(/["']tt["']\s*:\s*["']([\w-]+)["']/i);
-  const token = tokenMatch?.[1];
-  if (!token) return { result: null, reason: 'ssstik_form_token_missing' };
-
-  const cookie = home.response.headers.get('set-cookie');
   const headers = {
     Accept: 'text/html, */*; q=0.01',
     'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-    'HX-Current-URL': SSSTIK_HOME,
+    'HX-Current-URL': homeUrl,
     'HX-Request': 'true',
     'HX-Target': 'target',
     'HX-Trigger': '_gcaptcha_pt',
     Origin: 'https://ssstik.io',
-    Referer: SSSTIK_HOME
+    Referer: homeUrl,
+    'X-Requested-With': 'XMLHttpRequest',
+    'Cache-Control': 'no-cache'
   };
-  if (cookie) {
-    headers.Cookie = cookie
-      .split(/,(?=[^;]+=[^;]+)/)
-      .map((part) => part.split(';')[0].trim())
-      .filter(Boolean)
-      .join('; ');
-  }
+  const cookie = cookieHeaderFrom(home.response);
+  if (cookie) headers.Cookie = cookie;
 
   let submitted;
   try {
@@ -181,13 +226,9 @@ async function fetchFromSsstik(targetUrl) {
       {
         method: 'POST',
         headers,
-        body: new URLSearchParams({
-          id: targetUrl,
-          locale: 'id',
-          tt: token
-        }).toString()
+        body: new URLSearchParams({ id: targetUrl, locale: 'id', tt: token }).toString()
       },
-      12000
+      14000
     );
   } catch (error) {
     return { result: null, reason: error?.name === 'TimeoutError' ? 'ssstik_submit_timeout' : 'ssstik_submit_failed' };

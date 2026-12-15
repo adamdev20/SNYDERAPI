@@ -89,7 +89,7 @@ Semua handler didaftarkan melalui `functions/api/index.js`. Registry tersebut me
 - Tidak memakai API downloader pihak ketiga.
 - Mendukung URL publik `/reel/`, `/reels/`, `/p/`, dan `/tv/`.
 - Parameter `type` mendukung `auto`, `video`, atau `image`.
-- Konten private, dihapus, dibatasi login, atau tidak lagi mengekspos media pada halaman publik tidak dapat diproses.
+- Konten private, dihapus, dibatasi login, atau tidak lagi mengekspos media pada halaman publik tidak dapat diproses. Jika Instagram mengembalikan HTTP 429, endpoint meneruskan status rate-limit dan menghentikan request lanjutan; tunggu sesuai `retry_after_seconds` bila tersedia.
 
 Kedua endpoint mendukung `GET` dan `POST` JSON. Hasil media dari host CDN yang diizinkan dapat disalurkan melalui relay SnyderAPI dengan `mode=stream`. URL relay dibatasi ke host media TikTok/SSSTik/Instagram dan mendukung header `Range`.
 
@@ -164,6 +164,14 @@ Pastikan binding static assets `ASSETS` tetap tersedia di konfigurasi Worker sep
 ---
 
 ## Changelog
+
+### 2026-12-15 — Downloader error handling hotfix
+
+- TikTok: form token discovery now checks both SSSTik root and Indonesian pages and supports common token markup variants. The request reuses the selected page as its form referer and carries response cookies into the submit request.
+- TikTok: challenge/CAPTCHA pages remain unsupported; the handler reports a structured failure instead of attempting to bypass site protections.
+- Instagram: HTTP 429 is now returned as HTTP 429 (not hidden as a generic 502), includes `retry_after_seconds` when supplied upstream, and immediately stops further embed/page requests after a rate-limit response.
+- No unrelated endpoint, registry, frontend, or response structure was intentionally changed.
+
 
 ### 2026-12-15 — Modular API + downloader split
 
