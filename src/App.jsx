@@ -4,8 +4,6 @@ import Footer from './components/Footer.jsx';
 import Toast from './components/Toast.jsx';
 import HomePage from './pages/HomePage.jsx';
 import EndpointsPage from './pages/EndpointsPage.jsx';
-import ScrollProgress from './components/ScrollProgress.jsx';
-import usePointerEffects from './hooks/usePointerEffects.js';
 
 function parseLocation() {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
@@ -23,8 +21,6 @@ export default function App() {
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [navNonce, setNavNonce] = useState(0);
   const toastTimer = useRef(null);
-
-  usePointerEffects();
 
   const showToast = useCallback((message) => {
     setToast({ message, visible: true });
@@ -109,7 +105,6 @@ export default function App() {
 
   return (
     <>
-      <ScrollProgress />
       <Navbar
         route={loc.route}
         navigate={navigate}

@@ -1384,14 +1384,6 @@ button:disabled {
 .ep-summary-main > * { display: block; }
 .ep-summary-main .ep-method-row { display: flex; }
 
-/* --- Scroll progress bar --- */
-.scroll-progress {
-  position: fixed; top: 0; left: 0; height: 2px; width: 100%;
-  transform-origin: 0 50%; transform: scaleX(var(--p, 0));
-  background: linear-gradient(90deg, #ff3b5c, #ef4444, #f97316);
-  z-index: 200; pointer-events: none;
-  box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
-}
 
 /* --- Sliding indicator for nav tabs --- */
 .nav-pill a { position: relative; z-index: 1; transition: color 0.2s ease; }
@@ -1406,14 +1398,6 @@ button:disabled {
 }
 @media (max-width: 640px) { .nav-indicator { border-radius: 9px; } }
 
-/* --- Pointer spotlight on cards --- */
-.spot { position: relative; isolation: isolate; }
-.spot::after {
-  content: ''; position: absolute; inset: 0; border-radius: inherit;
-  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(239,68,68,0.16), transparent 65%);
-  opacity: 0; transition: opacity 0.25s ease; pointer-events: none; z-index: -1;
-}
-.spot:hover::after { opacity: 1; }
 .cat-showcase-card { transition: opacity 0.45s ease, transform 0.25s ease, border-color 0.2s ease, box-shadow 0.25s ease; }
 .cat-showcase-card:hover { box-shadow: 0 14px 34px rgba(0,0,0,0.45); }
 .cat-showcase-card .cat-sc-link svg { transition: transform 0.2s ease; }
@@ -1427,12 +1411,6 @@ button:disabled {
 .cat-cards-grid .reveal:nth-child(6) { transition-delay: 0.3s; }
 
 /* --- Hero: pointer glow, stat strip, entrance --- */
-.hero-wrap { position: relative; }
-.hero-glow {
-  position: absolute; inset: 0; pointer-events: none; overflow: hidden;
-  background: radial-gradient(420px circle at var(--gx, 70%) var(--gy, 30%), rgba(239,68,68,0.13), transparent 70%);
-  transition: background-position 0.2s ease;
-}
 .hero-left > * { animation: rise-in 0.6s cubic-bezier(.2,.7,.2,1) both; }
 .hero-left > *:nth-child(2) { animation-delay: 0.06s; }
 .hero-left > *:nth-child(3) { animation-delay: 0.12s; }
@@ -1441,31 +1419,9 @@ button:disabled {
 .hero-right { animation: rise-in 0.7s 0.15s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes rise-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
-.stat-strip {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
-  margin: 0 auto 44px;
-}
-.stat-item {
-  background: var(--bg-card); border: 1px solid var(--border);
-  border-radius: var(--radius-lg); padding: 14px 16px; text-align: left;
-  transition: border-color 0.2s ease, transform 0.2s ease;
-}
-.stat-item:hover { border-color: var(--border-red); transform: translateY(-2px); }
-.stat-num { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.stat-num .accent { color: #f87171; }
-.stat-label { color: var(--muted); font-size: 0.74rem; }
-@media (max-width: 640px) { .stat-strip { grid-template-columns: repeat(2, 1fr); margin-bottom: 32px; } }
 
 .dot-ok, .status-pill .dot-ok { position: relative; }
-.dot-ok::after {
-  content: ''; position: absolute; inset: -4px; border-radius: 50%;
-  border: 1px solid var(--green-ok); opacity: 0; animation: ping-ring 1.8s ease-out infinite;
-}
-@keyframes ping-ring { 0% { transform: scale(0.6); opacity: 0.7; } 100% { transform: scale(1.8); opacity: 0; } }
 
-/* --- Typing caret in hero terminal title --- */
-.caret::after { content: '▍'; margin-left: 2px; color: #f87171; animation: blink 1s steps(2) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
 
 /* --- Buttons: press + ripple feedback --- */
 .btn-primary, .btn-secondary, .btn-execute, .btn-copy-url, .cat-pill, .code-tab, .code-tab-btn,
@@ -1476,12 +1432,6 @@ button:disabled {
 .btn-primary:active, .btn-secondary:active, .btn-execute:active, .btn-copy-url:active,
 .copy-btn:active, .resp-mini-btn:active { transform: scale(0.97); }
 .btn-primary:hover, .btn-execute:hover { box-shadow: 0 8px 24px rgba(239, 68, 68, 0.45); }
-.ripple {
-  position: absolute; border-radius: 50%; pointer-events: none;
-  background: rgba(255,255,255,0.28); transform: scale(0);
-  animation: ripple 0.55s ease-out forwards;
-}
-@keyframes ripple { to { transform: scale(2.6); opacity: 0; } }
 
 /* --- Category pills: active glow + count bump --- */
 .cat-pill:hover:not(.active) { border-color: var(--border-red); transform: translateY(-1px); }
@@ -1557,7 +1507,6 @@ button:disabled {
 /* --- Reduced motion --- */
 @media (prefers-reduced-motion: reduce) {
   .hero-left > *, .hero-right, .ep-body, .cat-group-body, .ep-item { animation: none !important; }
-  .scroll-progress { display: none; }
   .nav-indicator { transition: none; }
 }
 .hero { position: relative; z-index: 1; }
@@ -1567,3 +1516,6 @@ button:disabled {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+/* Fix: indicator is measured against the pill, so the pill must be its offset parent at every width */
+.nav-pill { position: relative; }

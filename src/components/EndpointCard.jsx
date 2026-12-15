@@ -250,7 +250,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
   };
 
   return (
-    <div className={`ep-item spot ${isOpen ? 'open' : ''}`}>
+    <div className={`ep-item ${isOpen ? 'open' : ''}`}>
       <button
         type="button"
         className="ep-summary"

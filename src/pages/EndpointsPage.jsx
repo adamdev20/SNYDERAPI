@@ -291,7 +291,7 @@ export default function EndpointsPage({ initialCat = 'Tools', navNonce = 0, onTo
             return (
               <div
                 key={cat.id}
-                className={`cat-group spot ${isOpen ? 'open' : ''}`}
+                className={`cat-group ${isOpen ? 'open' : ''}`}
                 style={{ '--accent': cat.color, '--accent-soft': cat.soft }}
               >
                 <button

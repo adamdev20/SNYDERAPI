@@ -9,7 +9,6 @@ import {
   CategoryIcon
 } from '../components/Icons.jsx';
 import { copyText } from '../utils/clipboard.js';
-import CountUp from '../components/CountUp.jsx';
 
 const CODE_TABS = [
   { id: 'js', label: 'fetch.js' },
@@ -139,17 +138,6 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
     }
   };
 
-  const heroRef = useRef(null);
-
-  // Soft glow that trails the pointer inside the hero (CSS vars, no re-render).
-  const handleHeroMove = (event) => {
-    const node = heroRef.current;
-    if (!node) return;
-    const rect = node.getBoundingClientRect();
-    node.style.setProperty('--gx', `${event.clientX - rect.left}px`);
-    node.style.setProperty('--gy', `${event.clientY - rect.top}px`);
-  };
-
   // WAI-ARIA tabs: arrow keys / Home / End move between code tabs.
   const handleTabKeys = (event) => {
     const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
@@ -174,8 +162,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
 
   return (
     <main ref={mainRef}>
-      <section className="hero-wrap" ref={heroRef} onPointerMove={handleHeroMove}>
-        <div className="hero-glow" aria-hidden="true"></div>
+      <section className="hero-wrap">
         <div className="container hero">
           <div className="hero-left">
             <div className="status-pill" aria-live="polite">
@@ -235,7 +222,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
                   <span className="wd yellow"></span>
                   <span className="wd green"></span>
                 </div>
-                <span className="win-title caret">api.adamsnyder.my.id</span>
+                <span className="win-title">api.adamsnyder.my.id</span>
                 <span className={`win-latency ${liveStatus ? (liveStatus.ok ? '' : 'win-latency-error') : 'win-latency-idle'}`}>
                   <BoltIcon size={12} />
                   {checkingStatus ? 'Checking…' : liveStatus ? (liveStatus.ok ? `${liveStatus.ms}ms` : 'Offline') : 'Not checked'}
@@ -301,25 +288,6 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
         </div>
       </section>
 
-      <section className="container stat-strip reveal" aria-label="Ringkasan SnyderAPI">
-        <div className="stat-item">
-          <div className="stat-num"><CountUp to={ENDPOINTS.length} /><span className="accent">+</span></div>
-          <div className="stat-label">Endpoint aktif</div>
-        </div>
-        <div className="stat-item">
-          <div className="stat-num"><CountUp to={showcaseCats.length} /></div>
-          <div className="stat-label">Kategori API</div>
-        </div>
-        <div className="stat-item">
-          <div className="stat-num"><CountUp to={0} /><span className="accent"> key</span></div>
-          <div className="stat-label">Tanpa API key</div>
-        </div>
-        <div className="stat-item">
-          <div className="stat-num">JSON</div>
-          <div className="stat-label">Respons terstruktur</div>
-        </div>
-      </section>
-
       <section className="container categories-showcase" id="categories">
         <div className="section-head-row">
           <div>
@@ -345,7 +313,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
               <a
                 key={category.id}
                 href={`/endpoints?cat=${encodeURIComponent(category.id)}`}
-                className="card cat-showcase-card spot reveal"
+                className="card cat-showcase-card reveal"
                 style={{ '--cat-color': category.color, '--cat-soft': category.soft }}
                 onClick={(event) => handleGoTo(event, `/endpoints?cat=${encodeURIComponent(category.id)}`)}
               >
