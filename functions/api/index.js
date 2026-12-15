@@ -6,6 +6,7 @@ import * as downloader from './downloader.js';
 import * as anime from './anime.js';
 import * as canvas from './canvas.js';
 import * as random from './random.js';
+import * as docs from './docs.js';
 
 // Daftarkan endpoint baru di sini (key = slug URL setelah /api/)
 export const API_ROUTES = {
@@ -16,5 +17,6 @@ export const API_ROUTES = {
   downloader,
   anime,
   canvas,
-  random
+  random,
+  docs
 };

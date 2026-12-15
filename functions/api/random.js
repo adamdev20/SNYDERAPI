@@ -1,23 +1,19 @@
-import { jsonResponse, optionsResponse } from './_utils.js';
+import { defineRoute } from './_route.js';
 
-export const onRequestOptions = () => optionsResponse();
+const route = defineRoute({
+  name: 'random',
+  description: 'String heksadesimal acak aman secara kriptografis (4–128 karakter).',
+  category: 'Random',
+  params: {
+    length: { type: 'number', default: 24, min: 4, max: 128, clamp: true }
+  },
+  handler: ({ params }) => {
+    const len = params.length;
+    const bytes = new Uint8Array(Math.ceil(len / 2));
+    crypto.getRandomValues(bytes);
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('').slice(0, len);
+    return { length: len, result: hex };
+  }
+});
 
-export const onRequestGet = ({ request }) => {
-  const url = new URL(request.url);
-  let len = parseInt(url.searchParams.get('length') || '24', 10);
-  if (Number.isNaN(len) || len < 4) len = 4;
-  if (len > 128) len = 128;
-
-  const bytes = new Uint8Array(Math.ceil(len / 2));
-  crypto.getRandomValues(bytes);
-  const hex = Array.from(bytes)
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('')
-    .slice(0, len);
-
-  return jsonResponse({
-    status: true,
-    length: len,
-    result: hex
-  });
-};
+export const { meta, onRequestOptions, onRequestGet } = route;

@@ -3,6 +3,8 @@
   "name": "snyderapi",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
+  // Workers AI untuk /api/chat (tanpa ini endpoint otomatis jatuh ke mode demo)
+  "ai": { "binding": "AI" },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

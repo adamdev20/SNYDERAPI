@@ -1,16 +1,25 @@
-import { jsonResponse, optionsResponse } from './_utils.js';
+import { defineRoute } from './_route.js';
+import { ApiError } from './_utils.js';
+import { ANIME_QUOTES } from './_data/anime-quotes.js';
 
-export const onRequestOptions = () => optionsResponse();
+const route = defineRoute({
+  name: 'anime',
+  description: 'Kutipan acak anime. Opsional filter judul lewat ?anime=.',
+  category: 'Anime',
+  params: {
+    anime: { type: 'string', maxLength: 60, helper: 'Filter judul, mis. naruto' }
+  },
+  handler: ({ params }) => {
+    const pool = params.anime
+      ? ANIME_QUOTES.filter((q) => q.anime.toLowerCase().includes(params.anime.toLowerCase()))
+      : ANIME_QUOTES;
+    if (!pool.length) {
+      throw new ApiError(`Judul "${params.anime}" tidak ditemukan`, 404, {
+        available: [...new Set(ANIME_QUOTES.map((q) => q.anime))]
+      });
+    }
+    return { result: pool[Math.floor(Math.random() * pool.length)], total: pool.length };
+  }
+});
 
-export const onRequestGet = () => {
-  const quotes = [
-    { anime: 'Jujutsu Kaisen', quote: 'Nilai seseorang ditentukan oleh tekadnya.' },
-    { anime: 'Naruto', quote: 'Jangan pernah menyerah pada impianmu.' },
-    { anime: 'One Piece', quote: 'Kebebasan adalah hak semua orang.' }
-  ];
-
-  return jsonResponse({
-    status: true,
-    result: quotes[Math.floor(Math.random() * quotes.length)]
-  });
-};
+export const { meta, onRequestOptions, onRequestGet } = route;

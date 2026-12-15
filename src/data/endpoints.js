@@ -19,6 +19,15 @@ export const ENDPOINTS = [
     params: []
   },
   {
+    id: 'api-docs',
+    category: 'Tools',
+    method: 'GET',
+    name: 'OpenAPI Specification',
+    path: '/api/docs',
+    description: 'Spesifikasi OpenAPI 3.0 (JSON) yang dibangun otomatis dari semua endpoint, termasuk parameter dan rate limit.',
+    params: []
+  },
+  {
     id: 'tools-utility',
     category: 'Tools',
     method: 'GET',
@@ -49,7 +58,7 @@ export const ENDPOINTS = [
     method: 'GET',
     name: 'SnyderAI Chat',
     path: '/api/chat',
-    description: 'Layanan pemrosesan teks berbasis AI untuk menjawab pertanyaan atau merespons instruksi secara langsung.',
+    description: 'Chat AI berbasis Cloudflare Workers AI. Field mode bernilai "ai" bila model aktif, atau "demo" bila fallback. Batas 20 request/menit.',
     params: [
       {
         name: 'text',
@@ -66,7 +75,7 @@ export const ENDPOINTS = [
     method: 'GET',
     name: 'AI Music Generator',
     path: '/api/music',
-    description: 'Menghasilkan metadata dan informasi komposisi musik AI berdasarkan judul serta genre yang ditentukan.',
+    description: 'Metadata komposisi musik (mode demo: belum menghasilkan audio, audio_url bernilai null).',
     params: [
       {
         name: 'title',
@@ -116,8 +125,16 @@ export const ENDPOINTS = [
     method: 'GET',
     name: 'Random Anime Quote',
     path: '/api/anime',
-    description: 'Mengambil kutipan acak beserta informasi karakter dan judul serial anime.',
-    params: []
+    description: 'Mengambil kutipan acak anime. Bisa difilter berdasarkan judul.',
+    params: [
+      {
+        name: 'anime',
+        type: 'string',
+        required: false,
+        defaultValue: '',
+        helper: 'Filter judul (opsional), contoh: naruto, one piece.'
+      }
+    ]
   },
   {
     id: 'canvas-banner',
@@ -125,7 +142,7 @@ export const ENDPOINTS = [
     method: 'GET',
     name: 'Banner Card Generator',
     path: '/api/canvas',
-    description: 'Menghasilkan konfigurasi kartu banner berukuran 1200x630 dengan berbagai pilihan tema warna.',
+    description: 'Banner 1200x630 dengan 4 tema. Kembalikan konfigurasi JSON atau gambar SVG siap pakai.',
     params: [
       {
         name: 'text',
@@ -141,6 +158,14 @@ export const ENDPOINTS = [
         defaultValue: 'crimson',
         options: ['crimson', 'obsidian', 'neon', 'minimal'],
         helper: 'Pilihan skema warna banner.'
+      },
+      {
+        name: 'format',
+        type: 'string',
+        required: false,
+        defaultValue: 'json',
+        options: ['json', 'svg'],
+        helper: 'svg mengembalikan gambar banner langsung — lihat lewat tombol "Buka ↗".'
       }
     ]
   },

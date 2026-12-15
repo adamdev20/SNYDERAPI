@@ -40,20 +40,38 @@ snyder-api/
 
 ---
 
+## Fitur Backend (v2.1)
+
+| Fitur | Detail |
+|---|---|
+| `defineRoute()` | Satu helper (`functions/api/_route.js`): validasi parameter, rate limit, error standar, metadata docs |
+| Rate limit | Per-IP per-endpoint, header `X-RateLimit-*` + `Retry-After`. Matikan di dev: `RATE_LIMIT=off` |
+| Error standar | `{ status:false, code, error, details? }` — `code` mis. `bad_request`, `rate_limited` |
+| Versioning | `/api/v1/<slug>` (alias `/api/<slug>` tetap jalan) + header `X-API-Version` |
+| Docs | `GET /api/docs` → OpenAPI 3.0 otomatis dari metadata route |
+| Chat | Cloudflare Workers AI (binding `AI` di `wrangler.jsonc`), fallback `mode:"demo"` |
+| Downloader | Validasi URL publik (blok SSRF), cache Cache API 5 menit |
+| Tes | `npm test` (tanpa dependensi, `node:test`) |
+
+> Rate limit bersifat best-effort per isolate Worker. Untuk limit global yang ketat, ganti isi `_ratelimit.js` dengan KV/Durable Object atau WAF rule Cloudflare.
+
+---
+
 ## Cara Menambah Fitur / Endpoint Baru (3 Langkah)
 
 1. **Buat file handler** di `functions/api/nama-fitur.js` (bisa copy dari `functions/api/_template.js`):
    ```js
-   import { jsonResponse, errorResponse, optionsResponse, getParams, fetchJson } from './_utils.js';
+   import { defineRoute } from './_route.js';
 
-   export const onRequestOptions = () => optionsResponse();
+   const route = defineRoute({
+     name: 'nama-fitur',
+     description: 'Deskripsi singkat',
+     category: 'Tools',
+     params: { q: { type: 'string', required: true, maxLength: 200 } },
+     handler: ({ params }) => ({ result: params.q }) // → { status:true, result }
+   });
 
-   export const onRequestGet = async ({ request, env }) => {
-     const { q } = await getParams(request);
-     if (!q) return errorResponse('Parameter q wajib diisi', 400);
-
-     return jsonResponse({ status: true, result: q });
-   };
+   export const { meta, onRequestOptions, onRequestGet } = route;
    ```
 2. **Daftarkan 1 baris** di `functions/api/index.js`:
    ```js

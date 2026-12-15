@@ -1,6 +1,7 @@
-import { jsonResponse, errorResponse, optionsResponse, getParams } from './_utils.js';
+import { jsonResponse, ApiError } from './_utils.js';
+import { defineRoute } from './_route.js';
+import { cacheGet, cachePut } from './_cache.js';
 
-export const onRequestOptions = () => optionsResponse();
 
 const CHROME_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
@@ -628,64 +629,58 @@ async function fetchViaCobalt(targetUrl, platform, mediaType) {
   return null;
 }
 
-export const onRequestGet = async ({ request }) => {
-  const params = await getParams(request);
-  const rawUrl = (params.url || '').trim();
-  const mediaType = ['auto', 'video', 'audio'].includes((params.type || '').toLowerCase())
-    ? params.type.toLowerCase()
-    : 'auto';
+const route = defineRoute({
+  name: 'downloader',
+  description: 'Ekstrak tautan unduhan video/gambar/audio dari platform publik (hasil di-cache 5 menit).',
+  category: 'Downloader',
+  methods: ['GET', 'POST'],
+  rateLimit: { limit: 15, windowSec: 60 },
+  params: {
+    url: { type: 'url', required: true },
+    type: { type: 'enum', options: ['auto', 'video', 'audio'], default: 'auto' }
+  },
+  handler: async ({ params }) => {
+    const rawUrl = params.url;
+    const mediaType = params.type;
 
-  if (!rawUrl) {
-    return errorResponse(
-      'Parameter "url" wajib diisi dengan tautan media publik yang valid.',
-      400
-    );
+    const cacheKey = `dl:${mediaType}:${rawUrl}`;
+    const cached = await cacheGet(cacheKey);
+    if (cached) return cached;
+
+    const resolvedUrl = await resolveShortUrl(rawUrl);
+    const platform = detectPlatform(resolvedUrl);
+    let result = null;
+
+    if (platform === 'tiktok') {
+      result =
+        (await fetchTikWM(resolvedUrl, mediaType)) ||
+        (await fetchTikWM(rawUrl, mediaType)) ||
+        (await fetchTikTokDirect(resolvedUrl, mediaType));
+    } else if (platform === 'instagram') {
+      result = await fetchInstagramDirect(resolvedUrl, mediaType);
+    }
+
+    if (!result) result = await fetchViaCommunityApis(resolvedUrl, platform, mediaType);
+    if (!result) result = await fetchViaCobalt(resolvedUrl, platform, mediaType);
+
+    if (!result) {
+      throw new ApiError(
+        'Media tidak dapat diambil saat ini. Pastikan tautan bersifat publik dan coba beberapa saat lagi.',
+        502,
+        { platform, source_url: rawUrl, resolved_url: resolvedUrl }
+      );
+    }
+
+    const res = jsonResponse({
+      status: true,
+      service: 'All In One Downloader',
+      source_url: rawUrl,
+      resolved_url: resolvedUrl,
+      ...result
+    });
+    await cachePut(cacheKey, res, 300);
+    return res;
   }
+});
 
-  if (!isValidHttpUrl(rawUrl)) {
-    return errorResponse('Format URL tidak valid. Pastikan diawali http:// atau https://', 400);
-  }
-
-  const resolvedUrl = await resolveShortUrl(rawUrl);
-  const platform = detectPlatform(resolvedUrl);
-  let result = null;
-
-  if (platform === 'tiktok') {
-    result =
-      (await fetchTikWM(resolvedUrl, mediaType)) ||
-      (await fetchTikWM(rawUrl, mediaType)) ||
-      (await fetchTikTokDirect(resolvedUrl, mediaType));
-  } else if (platform === 'instagram') {
-    result = await fetchInstagramDirect(resolvedUrl, mediaType);
-  }
-
-  if (!result) {
-    result = await fetchViaCommunityApis(resolvedUrl, platform, mediaType);
-  }
-
-  if (!result) {
-    result = await fetchViaCobalt(resolvedUrl, platform, mediaType);
-  }
-
-  if (!result) {
-    return errorResponse(
-      'Media tidak dapat diambil saat ini. Pastikan tautan bersifat publik dan coba beberapa saat lagi.',
-      502,
-      {
-        platform,
-        source_url: rawUrl,
-        resolved_url: resolvedUrl
-      }
-    );
-  }
-
-  return jsonResponse({
-    status: true,
-    service: 'All In One Downloader',
-    source_url: rawUrl,
-    resolved_url: resolvedUrl,
-    ...result
-  });
-};
-
-export const onRequestPost = onRequestGet;
+export const { meta, onRequestOptions, onRequestGet, onRequestPost } = route;

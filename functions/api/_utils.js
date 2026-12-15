@@ -15,15 +15,35 @@ export function jsonResponse(payload, status = 200) {
   });
 }
 
+const ERROR_CODES = {
+  400: 'bad_request',
+  404: 'not_found',
+  405: 'method_not_allowed',
+  429: 'rate_limited',
+  500: 'internal_error',
+  502: 'upstream_error'
+};
+
+/** Error standar: { status:false, code, error, ...extra } */
 export function errorResponse(message, status = 400, extra = {}) {
   return jsonResponse(
     {
       status: false,
+      code: ERROR_CODES[status] || 'error',
       error: message,
       ...extra
     },
     status
   );
+}
+
+/** Lempar dari handler untuk menghasilkan error response standar. */
+export class ApiError extends Error {
+  constructor(message, status = 400, extra = {}) {
+    super(message);
+    this.status = status;
+    this.extra = extra;
+  }
 }
 
 export function optionsResponse() {

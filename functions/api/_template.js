@@ -1,20 +1,24 @@
-import { jsonResponse, errorResponse, optionsResponse, getParams, fetchJson } from './_utils.js';
+import { defineRoute } from './_route.js';
+import { ApiError } from './_utils.js';
 
-export const onRequestOptions = () => optionsResponse();
-
-export const onRequestGet = async ({ request, env }) => {
-  const { query } = await getParams(request);
-
-  if (!query) {
-    return errorResponse('Parameter "query" wajib diisi', 400);
+// 1. Salin file ini jadi functions/api/nama-fitur.js
+// 2. Daftarkan di functions/api/index.js
+// 3. (opsional) tambahkan ke src/data/endpoints.js agar muncul di playground
+const route = defineRoute({
+  name: 'contoh',
+  description: 'Deskripsi singkat — otomatis muncul di /api/docs.',
+  category: 'Tools',
+  methods: ['GET'],                       // tambah 'POST' bila perlu
+  rateLimit: { limit: 60, windowSec: 60 },
+  params: {
+    query: { type: 'string', required: true, maxLength: 200 }
+    // type: 'string' | 'number' | 'url' | 'enum'  (lihat _route.js)
+  },
+  // Kembalikan object → dibungkus { status:true, ... }. Lempar ApiError untuk error.
+  handler: async ({ params, env }) => {
+    if (params.query === 'error') throw new ApiError('Contoh error', 400);
+    return { query: params.query, result: `Hasil contoh untuk: ${params.query}` };
   }
+});
 
-  // Contoh panggil API eksternal:
-  // const res = await fetchJson(`https://api.example.com/search?q=${encodeURIComponent(query)}`);
-
-  return jsonResponse({
-    status: true,
-    query,
-    result: `Hasil contoh untuk: ${query}`
-  });
-};
+export const { meta, onRequestOptions, onRequestGet } = route;

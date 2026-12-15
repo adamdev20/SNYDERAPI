@@ -1,5 +1,6 @@
 import { API_ROUTES } from '../functions/api/index.js';
 import { jsonResponse, errorResponse } from '../functions/api/_utils.js';
+import { API_VERSION, SERVICE_NAME, VERSION_PREFIX } from '../functions/api/_config.js';
 
 function resolveHandler(mod, method) {
   if (method === 'OPTIONS') {
@@ -20,15 +21,20 @@ export default {
 
     // 1. Handle semua request /api/*
     if (url.pathname.startsWith('/api')) {
-      const slug = url.pathname.replace(/^\/api\/?/, '').replace(/\/+$/, '');
+      // Dukung /api/<slug> (legacy) dan /api/v1/<slug>
+      const slug = url.pathname
+        .replace(/^\/api\/?/, '')
+        .replace(new RegExp(`^${VERSION_PREFIX}(/|$)`), '')
+        .replace(/\/+$/, '');
 
       // Root /api -> daftar semua endpoint aktif
       if (!slug) {
         return jsonResponse({
           status: true,
-          service: 'SnyderAPI',
-          version: '2.0.0',
-          endpoints: Object.keys(API_ROUTES).map((key) => `/api/${key}`)
+          service: SERVICE_NAME,
+          version: API_VERSION,
+          docs: '/api/docs',
+          endpoints: Object.keys(API_ROUTES).map((key) => `/api/${VERSION_PREFIX}/${key}`)
         });
       }
 
@@ -53,7 +59,8 @@ export default {
           next: () => env.ASSETS.fetch(request)
         });
       } catch (err) {
-        return errorResponse(err?.message || 'Internal Server Error', 500);
+        console.error('[worker]', err);
+        return errorResponse('Internal Server Error', 500);
       }
     }
 
