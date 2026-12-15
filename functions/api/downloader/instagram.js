@@ -1,8 +1,6 @@
 import { errorResponse, getParams, optionsResponse } from '../_utils.js';
 import {
   createDownloadResponse,
-  decodeHtml,
-  fetchText,
   isInstagramUrl,
   normalizeDownloads,
   resolveShortUrl,
@@ -12,159 +10,103 @@ import {
 
 export const onRequestOptions = () => optionsResponse();
 
-function extractShortcode(url) {
-  const match = String(url).match(/instagram\.com\/(?:reel|reels|p|tv)\/([A-Za-z0-9_-]+)/i);
-  return match?.[1] || null;
-}
+const EASYDOWN_ENDPOINT = 'https://api.easydown.org/api/v1/platforms/instagram/parse';
+const REQUEST_TIMEOUT = 18000;
 
-function getMetaContent(html, key) {
-  const tags = html.match(/<meta\b[^>]*>/gi) || [];
-  for (const tag of tags) {
-    const name = tag.match(/(?:property|name)=["']([^"']+)["']/i)?.[1];
-    if (name?.toLowerCase() !== key.toLowerCase()) continue;
-    const content = tag.match(/content=["']([^"']*)["']/i)?.[1];
-    if (content) return decodeHtml(content);
+function validMediaUrl(value) {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const url = new URL(value.trim());
+    return ['http:', 'https:'].includes(url.protocol) ? url.toString() : null;
+  } catch {
+    return null;
   }
-  return null;
 }
 
-function collectMatches(html, pattern) {
-  return [...html.matchAll(pattern)]
-    .map((match) => decodeHtml(match[1]))
-    .filter((value) => /^https:\/\//i.test(value));
-}
-
-function parseInstagramHtml(html, shortcode) {
-  const videoUrls = [
-    ...collectMatches(html, /"video_url"\s*:\s*"([^"\\]*(?:\\.[^"\\]*)*)"/g),
-    getMetaContent(html, 'og:video'),
-    getMetaContent(html, 'og:video:secure_url'),
-    getMetaContent(html, 'twitter:player:stream')
-  ].filter((value) => value && /^https:\/\//i.test(value));
-
-  const uniqueVideos = [...new Set(videoUrls)];
-  const embeddedImages = collectMatches(
-    html,
-    /"display_url"\s*:\s*"([^"\\]*(?:\\.[^"\\]*)*)"/g
-  );
-  const fallbackImages = [getMetaContent(html, 'og:image'), getMetaContent(html, 'twitter:image')]
-    .filter((value) => value && /^https:\/\//i.test(value));
-  // og:image is usually only the Reel thumbnail. Do not expose it as a
-  // separate download when an actual video URL was found.
-  const imageUrls = uniqueVideos.length ? [] : [...embeddedImages, ...fallbackImages];
-  const uniqueImages = [...new Set(imageUrls)];
-  const downloads = [];
-
-  uniqueVideos.forEach((url, index) => {
-    downloads.push({
-      quality: uniqueVideos.length > 1 ? `Video ${index + 1} (HD)` : 'HD Video',
-      format: 'mp4',
-      type: 'video',
-      url
-    });
-  });
-
-  uniqueImages.forEach((url, index) => {
-    downloads.push({
-      quality: uniqueImages.length > 1 ? `Photo ${index + 1}` : 'HD Photo',
-      format: 'jpg',
-      type: 'image',
-      url
-    });
-  });
-
-  if (!downloads.length) return null;
-
-  const title = getMetaContent(html, 'og:title') || getMetaContent(html, 'twitter:title') || `Instagram ${shortcode}`;
-  const description = getMetaContent(html, 'og:description') || '';
-  const username = description.match(/@([A-Za-z0-9._]+)/)?.[1] || null;
-
+function mediaItem(item, type, index) {
+  const url = validMediaUrl(item?.url || item?.downloadUrl || item?.src);
+  if (!url) return null;
+  const mime = String(item?.mimeType || item?.mime_type || '').toLowerCase();
+  const format = mime.includes('/') ? mime.split('/')[1].split(';')[0] :
+    (type === 'image' ? 'jpg' : type === 'audio' ? 'mp3' : 'mp4');
   return {
-    platform: 'instagram',
-    media_type: uniqueVideos.length ? (uniqueVideos.length > 1 ? 'carousel' : 'video') : (uniqueImages.length > 1 ? 'carousel' : 'image'),
-    title,
-    author: username ? { username: `@${username}` } : null,
-    thumbnail: uniqueImages[0] || null,
-    duration: null,
-    downloads
+    quality: item?.quality || `${type === 'image' ? 'Photo' : type === 'audio' ? 'Audio' : 'Video'} ${index + 1}`,
+    type,
+    format: format === 'jpeg' ? 'jpg' : format,
+    url
   };
 }
 
-async function fetchInstagramPublicMedia(canonicalUrl, shortcode) {
-  const embedUrls = [
-    `https://www.instagram.com/p/${shortcode}/embed/captioned/`,
-    `https://www.instagram.com/reel/${shortcode}/embed/captioned/`
-  ];
-  const candidates = [...new Set(embedUrls)];
-  let lastReason = 'instagram_embed_empty';
-  let lastStatus = null;
-  let retryAfterSeconds = null;
+function normalizeEasyDown(payload) {
+  const data = payload?.data;
+  const media = data?.media || data;
+  if (!media || typeof media !== 'object') return null;
 
-  for (const targetUrl of candidates) {
-    try {
-      const { response, text } = await fetchText(
-        targetUrl,
-        {
-          method: 'GET',
-          headers: {
-            Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-            Referer: 'https://www.instagram.com/'
-          }
-        },
-        8500
-      );
-
-      if (!response.ok) {
-        lastStatus = response.status;
-        const retryAfter = Number(response.headers.get('retry-after') || 0);
-        retryAfterSeconds = retryAfter > 0 ? retryAfter : null;
-        lastReason = `instagram_embed_http_${response.status}`;
-        // Respect Instagram's rate limit instead of sending more requests.
-        if (response.status === 429) return { result: null, reason: lastReason, status: 429, retryAfterSeconds };
-        continue;
-      }
-
-      const result = parseInstagramHtml(text, shortcode);
-      if (result) return { result, reason: null };
-      lastReason = 'instagram_embed_no_media';
-    } catch (error) {
-      lastReason = error?.name === 'TimeoutError' ? 'instagram_embed_timeout' : 'instagram_embed_network';
-    }
+  const downloads = [];
+  for (const [key, type] of [['videos', 'video'], ['images', 'image'], ['audios', 'audio']]) {
+    const items = Array.isArray(media[key]) ? media[key] : [];
+    items.forEach((item, index) => {
+      const normalized = mediaItem(item, type, index);
+      if (normalized && !downloads.some((entry) => entry.url === normalized.url)) downloads.push(normalized);
+    });
   }
 
-  // Last public-page attempt: some posts expose og:video even when the embed response is sparse.
-  try {
-    const { response, text } = await fetchText(
-      canonicalUrl,
-      {
-        method: 'GET',
-        headers: {
-          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-          Referer: 'https://www.instagram.com/'
-        }
-      },
-      8500
-    );
+  if (!downloads.length) return null;
+  const types = new Set(downloads.map((item) => item.type));
+  const mediaType = types.size > 1 ? 'mixed' :
+    types.has('image') ? (downloads.length > 1 ? 'carousel' : 'image') : [...types][0];
+  const user = data?.platformData?.user || {};
+  const username = user.username || user.user_name || user.full_name || null;
 
-    if (response.ok) {
-      const result = parseInstagramHtml(text, shortcode);
-      if (result) return { result, reason: null };
-      lastReason = 'instagram_public_page_no_media';
-    } else {
-      lastStatus = response.status;
-      const retryAfter = Number(response.headers.get('retry-after') || 0);
-      retryAfterSeconds = retryAfter > 0 ? retryAfter : null;
-      lastReason = `instagram_public_page_http_${response.status}`;
-      if (response.status === 429) return { result: null, reason: lastReason, status: 429, retryAfterSeconds };
-    }
-  } catch (error) {
-    lastReason = error?.name === 'TimeoutError' ? 'instagram_public_page_timeout' : 'instagram_public_page_network';
-  }
-
-  return { result: null, reason: lastReason, status: lastStatus, retryAfterSeconds };
+  return {
+    platform: 'instagram',
+    media_type: mediaType,
+    title: media.title || data?.platformData?.caption?.text || 'Instagram Media',
+    author: username ? { name: user.full_name || username, username: `@${username.replace(/^@/, '')}` } : null,
+    thumbnail: validMediaUrl(media.thumbnail || media.cover),
+    duration: Number.isFinite(Number(media.duration)) ? Number(media.duration) : null,
+    downloads,
+    ...(data?.platformData?.code ? { shortcode: data.platformData.code } : {})
+  };
 }
 
-export const onRequestGet = async ({ request }) => {
+async function fetchEasyDown(targetUrl, token) {
+  let response;
+  try {
+    response = await fetch(EASYDOWN_ENDPOINT, {
+      method: 'POST',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT),
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({ url: targetUrl })
+    });
+  } catch (error) {
+    return { result: null, status: 502, reason: error?.name === 'TimeoutError' ? 'easydown_timeout' : 'easydown_unreachable' };
+  }
+
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    return { result: null, status: 502, reason: `easydown_invalid_json_http_${response.status}` };
+  }
+
+  if (!response.ok) {
+    const status = [400, 401, 403, 404, 422, 429].includes(response.status) ? response.status : 502;
+    return { result: null, status, reason: payload?.message || payload?.msg || payload?.error || `easydown_http_${response.status}` };
+  }
+
+  const result = normalizeEasyDown(payload);
+  if (!result) return { result: null, status: 502, reason: payload?.msg || 'easydown_no_downloadable_media' };
+  return { result, status: 200, reason: null };
+}
+
+export const onRequestGet = async ({ request, env }) => {
   const params = await getParams(request);
   if (String(params.mode || '').toLowerCase() === 'stream') {
     return streamMedia(request, params);
@@ -176,33 +118,32 @@ export const onRequestGet = async ({ request }) => {
   const { rawUrl, requestedType } = validated;
   const resolvedUrl = await resolveShortUrl(rawUrl);
   if (!isInstagramUrl(resolvedUrl)) {
-    return errorResponse('Endpoint ini khusus URL Instagram Reels/Post. Gunakan /api/downloader/tiktok untuk TikTok.', 400, {
+    return errorResponse('Endpoint ini khusus URL Instagram. Gunakan /api/downloader/tiktok untuk TikTok.', 400, {
       expected_platform: 'instagram'
     });
   }
 
-  const shortcode = extractShortcode(resolvedUrl);
-  if (!shortcode) {
-    return errorResponse('URL Instagram harus berupa Reel, Reels, Post, atau IGTV publik.', 400, {
-      expected_path: ['/reel/{shortcode}', '/reels/{shortcode}', '/p/{shortcode}', '/tv/{shortcode}']
+  const token = String(env?.EASYDOWN_API_TOKEN || '').trim();
+  if (!token) {
+    return errorResponse('EasyDown belum dikonfigurasi. Tambahkan EASYDOWN_API_TOKEN pada Cloudflare environment secrets.', 503, {
+      platform: 'instagram',
+      reason: 'easydown_token_missing'
     });
   }
 
-  const { result: extracted, reason, status: upstreamStatus, retryAfterSeconds } = await fetchInstagramPublicMedia(resolvedUrl, shortcode);
-  const result = normalizeDownloads(extracted, requestedType);
+  const attempt = await fetchEasyDown(resolvedUrl, token);
+  const result = normalizeDownloads(attempt.result, requestedType);
   if (!result) {
     return errorResponse(
-      upstreamStatus === 429
-        ? 'Instagram sedang membatasi request dari server SnyderAPI. Tunggu sebelum mencoba lagi; request tambahan dihentikan agar tidak memperparah pembatasan.'
-        : 'Instagram tidak memberikan media publik yang bisa dibaca. Pastikan Reel/Post tidak privat, tidak dihapus, dan dapat dibuka tanpa login.',
-      upstreamStatus === 429 ? 429 : 502,
+      'EasyDown belum mengembalikan media Instagram untuk URL ini.',
+      attempt.status || 502,
       {
         platform: 'instagram',
-        source: 'Instagram public embed/page',
+        source: 'EasyDown',
         requested_type: requestedType,
-        reason: reason || 'requested_type_not_available',
-        ...(retryAfterSeconds ? { retry_after_seconds: retryAfterSeconds } : {}),
-        source_url: rawUrl
+        reason: attempt.reason || 'requested_type_not_available',
+        source_url: rawUrl,
+        resolved_url: resolvedUrl
       }
     );
   }
@@ -213,7 +154,7 @@ export const onRequestGet = async ({ request }) => {
     'instagram',
     rawUrl,
     resolvedUrl,
-    'Instagram Downloader (Public Embed)'
+    'Instagram Downloader (EasyDown)'
   );
 };
 

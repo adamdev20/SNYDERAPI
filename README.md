@@ -78,18 +78,18 @@ Semua handler didaftarkan melalui `functions/api/index.js`. Registry tersebut me
 
 **TikTok — `/api/downloader/tiktok`**
 
-- Mengirim URL publik ke form website SSSTik dan membaca tautan hasil dari HTML respons website tersebut.
-- Tidak memakai endpoint TikWM, Siputzx, Vreden, atau Cobalt.
+- Menggunakan provider TikWM (`POST https://www.tikwm.com/api/`) seperti implementasi yang sebelumnya berfungsi.
+- TikWM tetap menjadi provider khusus TikTok; tidak diganti dengan SSSTik atau EasyDown.
 - Parameter `url` wajib; `type` mendukung `auto`, `video`, atau `audio`.
-- Ketersediaan hasil bergantung pada perubahan halaman, token form, dan kebijakan anti-bot dari website SSSTik. Jika website menampilkan challenge atau mengubah markup, handler mengembalikan error terstruktur dan tidak mencoba melewati challenge.
+- Hasil video, slideshow/foto, audio, author, thumbnail, durasi, dan statistik dinormalisasi ke format SnyderAPI.
 
 **Instagram — `/api/downloader/instagram`**
 
-- Mengambil data media dari halaman embed publik Instagram, lalu mencoba halaman post publik sebagai fallback.
-- Tidak memakai API downloader pihak ketiga.
-- Mendukung URL publik `/reel/`, `/reels/`, `/p/`, dan `/tv/`.
+- Menggunakan EasyDown Instagram API (`POST https://api.easydown.org/api/v1/platforms/instagram/parse`).
+- Mendukung URL publik Reel, Reels, post, TV, dan link share yang didukung provider; carousel dipertahankan sebagai beberapa item media.
 - Parameter `type` mendukung `auto`, `video`, atau `image`.
-- Konten private, dihapus, dibatasi login, atau tidak lagi mengekspos media pada halaman publik tidak dapat diproses. Jika Instagram mengembalikan HTTP 429, endpoint meneruskan status rate-limit dan menghentikan request lanjutan; tunggu sesuai `retry_after_seconds` bila tersedia.
+- Token dibaca dari Cloudflare environment secret `EASYDOWN_API_TOKEN`; jangan hardcode token ke source code atau frontend.
+- Konten private, dihapus, login-only, atau tidak tersedia di upstream tetap dapat gagal.
 
 Kedua endpoint mendukung `GET` dan `POST` JSON. Hasil media dari host CDN yang diizinkan dapat disalurkan melalui relay SnyderAPI dengan `mode=stream`. URL relay dibatasi ke host media TikTok/SSSTik/Instagram dan mendukung header `Range`.
 
@@ -159,18 +159,19 @@ Deploy Worker:
 npx wrangler deploy
 ```
 
-Pastikan binding static assets `ASSETS` tetap tersedia di konfigurasi Worker seperti yang dipakai oleh `worker/index.js`. Tidak ada environment variable API key baru yang diwajibkan untuk downloader pada revisi ini.
+Pastikan binding static assets `ASSETS` tetap tersedia di konfigurasi Worker seperti yang dipakai oleh `worker/index.js`. Instagram memerlukan Cloudflare secret `EASYDOWN_API_TOKEN`. Atur secret pada Worker/Pages project sebelum menggunakan endpoint Instagram; TikTok via TikWM tidak memerlukan secret tambahan.
 
 ---
 
 ## Changelog
 
-### 2026-12-15 — Downloader error handling hotfix
+### 2026-12-15 — Downloader provider correction
 
-- TikTok: form token discovery now checks both SSSTik root and Indonesian pages and supports common token markup variants. The request reuses the selected page as its form referer and carries response cookies into the submit request.
-- TikTok: challenge/CAPTCHA pages remain unsupported; the handler reports a structured failure instead of attempting to bypass site protections.
-- Instagram: HTTP 429 is now returned as HTTP 429 (not hidden as a generic 502), includes `retry_after_seconds` when supplied upstream, and immediately stops further embed/page requests after a rate-limit response.
-- No unrelated endpoint, registry, frontend, or response structure was intentionally changed.
+- Mengembalikan TikTok ke provider TikWM; implementasi SSSTik dibatalkan.
+- Mengganti parser halaman publik Instagram dengan EasyDown Instagram API.
+- Menambahkan konfigurasi secret `EASYDOWN_API_TOKEN` untuk autentikasi Bearer di sisi server.
+- Menormalisasi daftar video, gambar, dan audio EasyDown ke kontrak `downloads[]` SnyderAPI.
+- Menjaga endpoint terpisah `/api/downloader/tiktok` dan `/api/downloader/instagram`; endpoint lain dan UI tidak diubah.
 
 
 ### 2026-12-15 — Modular API + downloader split
@@ -180,8 +181,9 @@ Pastikan binding static assets `ASSETS` tetap tersedia di konfigurasi Worker sep
 - Menghapus mesin downloader tunggal `functions/api/downloader.js`.
 - Menambahkan mesin mandiri `downloader/tiktok.js` dan `downloader/instagram.js`.
 - Memindahkan helper validasi URL, request timeout, normalisasi media, dan relay ke `downloader/_shared.js`.
-- Menghapus fallback provider API TikWM, Siputzx, Vreden, dan Cobalt dari downloader.
-- TikTok diarahkan ke form website SSSTik; Instagram menggunakan halaman embed dan halaman publik Instagram.
+- TikTok memakai kembali provider TikWM yang sebelumnya sudah digunakan.
+- Instagram menggunakan EasyDown Instagram API dengan token Bearer melalui secret `EASYDOWN_API_TOKEN`.
+- Mempertahankan pemisahan mesin per endpoint dan helper bersama untuk normalisasi serta relay media.
 - Menghapus route all-in-one `/api/downloader`; menambahkan `/api/downloader/tiktok` dan `/api/downloader/instagram`.
 - Memperbarui daftar endpoint pada UI playground dan status endpoint count.
 - Menyatukan catatan rebuild, desain UI, perbaikan UI, layout hotfix, dan changelog UI ke README ini.
