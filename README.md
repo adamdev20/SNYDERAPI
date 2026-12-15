@@ -1,0 +1,223 @@
+# SnyderAPI
+
+REST API serverless + developer portal untuk **https://api.adamsnyder.my.id**. Project memakai React + Vite untuk portal dan Cloudflare Workers untuk routing API serta static assets.
+
+## Fitur utama
+
+- API handler dikelompokkan berdasarkan domain fitur agar mudah dikembangkan.
+- Registry API terpusat di `functions/api/index.js`; URL publik tetap bisa dipertahankan walau lokasi file berubah.
+- Downloader TikTok dan Instagram dipisah menjadi mesin independen.
+- Helper umum downloader (validasi URL, normalisasi hasil, dan media relay) ditempatkan di `functions/api/downloader/_shared.js`.
+- Portal API memiliki katalog endpoint, filter kategori, playground request, dan viewer respons.
+- Changelog dan catatan revisi project dikonsolidasikan ke README ini.
+
+---
+
+## Struktur project
+
+```text
+SNYDERAPI/
+├── worker/
+│   └── index.js                 # Worker entrypoint + nested API router + SPA fallback
+├── functions/
+│   └── api/
+│       ├── index.js             # Central API route registry + endpoint path list
+│       ├── _utils.js            # JSON, CORS, params, crypto helpers
+│       ├── _template.js         # Starting template untuk handler baru
+│       ├── system/
+│       │   ├── status.js        # GET /api/status
+│       │   └── random.js        # GET /api/random
+│       ├── utilities/
+│       │   └── tools.js         # GET /api/tools
+│       ├── ai/
+│       │   ├── chat.js          # GET /api/chat
+│       │   └── music.js         # GET /api/music
+│       ├── creative/
+│       │   ├── anime.js         # GET /api/anime
+│       │   └── canvas.js        # GET /api/canvas
+│       └── downloader/
+│           ├── _shared.js      # URL validation, fetch helpers, normalize, relay
+│           ├── tiktok.js       # GET /api/downloader/tiktok
+│           └── instagram.js    # GET /api/downloader/instagram
+├── src/
+│   ├── components/              # Navbar, Footer, EndpointCard, Toast, Icons
+│   ├── data/
+│   │   └── endpoints.js         # Katalog CATEGORIES dan ENDPOINTS
+│   ├── pages/                   # HomePage dan EndpointsPage
+│   ├── styles/
+│   │   └── global.css           # Global design system
+│   ├── utils/                   # Clipboard dan JSON highlighting
+│   ├── App.jsx
+│   └── main.jsx
+├── wrangler.jsonc
+├── vite.config.js
+├── index.html
+├── package.json
+└── README.md
+```
+
+## API routes
+
+Semua handler didaftarkan melalui `functions/api/index.js`. Registry tersebut memetakan struktur folder internal ke URL publik.
+
+| Endpoint | Fungsi |
+|---|---|
+| `GET /api/status` | Status layanan, versi, uptime, dan total endpoint |
+| `GET /api/tools` | SHA-256, MD5, Base64, IP, dan UUID |
+| `GET /api/chat` | Demo respons teks SnyderAI |
+| `GET /api/music` | Demo metadata generator musik |
+| `GET /api/downloader/tiktok` | Downloader untuk URL TikTok publik |
+| `GET /api/downloader/instagram` | Downloader untuk Reel/Post Instagram publik |
+| `GET /api/anime` | Kutipan anime acak |
+| `GET /api/canvas` | Konfigurasi banner card |
+| `GET /api/random` | Secure random hexadecimal string |
+
+`GET /api` menampilkan daftar semua route aktif. Route lama `/api/downloader` all-in-one sudah dihapus; gunakan endpoint yang sesuai platform. Endpoint TikTok dan Instagram menolak URL dari platform lain.
+
+### Downloader
+
+**TikTok — `/api/downloader/tiktok`**
+
+- Mengirim URL publik ke form website SSSTik dan membaca tautan hasil dari HTML respons website tersebut.
+- Tidak memakai endpoint TikWM, Siputzx, Vreden, atau Cobalt.
+- Parameter `url` wajib; `type` mendukung `auto`, `video`, atau `audio`.
+- Ketersediaan hasil bergantung pada perubahan halaman, token form, dan kebijakan anti-bot dari website SSSTik. Jika website menampilkan challenge atau mengubah markup, handler mengembalikan error terstruktur dan tidak mencoba melewati challenge.
+
+**Instagram — `/api/downloader/instagram`**
+
+- Mengambil data media dari halaman embed publik Instagram, lalu mencoba halaman post publik sebagai fallback.
+- Tidak memakai API downloader pihak ketiga.
+- Mendukung URL publik `/reel/`, `/reels/`, `/p/`, dan `/tv/`.
+- Parameter `type` mendukung `auto`, `video`, atau `image`.
+- Konten private, dihapus, dibatasi login, atau tidak lagi mengekspos media pada halaman publik tidak dapat diproses.
+
+Kedua endpoint mendukung `GET` dan `POST` JSON. Hasil media dari host CDN yang diizinkan dapat disalurkan melalui relay SnyderAPI dengan `mode=stream`. URL relay dibatasi ke host media TikTok/SSSTik/Instagram dan mendukung header `Range`.
+
+Contoh:
+
+```text
+GET /api/downloader/tiktok?url=https%3A%2F%2Fwww.tiktok.com%2F%40username%2Fvideo%2F1234567890123456789
+GET /api/downloader/instagram?url=https%3A%2F%2Fwww.instagram.com%2Freel%2FSHORTCODE%2F
+```
+
+Gunakan hanya untuk media publik yang memang boleh disimpan atau yang pengguna punya izin untuk mengunduhnya. Jangan mengirim kredensial akun atau tautan privat.
+
+---
+
+## Menambahkan endpoint baru
+
+1. Buat handler di folder kategori yang sesuai, misalnya `functions/api/utilities/my-tool.js`.
+2. Import helper dari `../_utils.js` (sesuaikan jumlah `../` berdasarkan kedalaman folder).
+3. Daftarkan alias URL di `functions/api/index.js`.
+4. Tambahkan deskripsi dan parameter ke `src/data/endpoints.js` agar muncul di playground.
+
+Contoh handler:
+
+```js
+import { jsonResponse, errorResponse, optionsResponse, getParams } from '../_utils.js';
+
+export const onRequestOptions = () => optionsResponse();
+
+export const onRequestGet = async ({ request }) => {
+  const { q } = await getParams(request);
+  if (!q) return errorResponse('Parameter q wajib diisi', 400);
+  return jsonResponse({ status: true, result: q });
+};
+```
+
+Contoh registry:
+
+```js
+import * as myTool from './utilities/my-tool.js';
+
+export const API_ROUTES = {
+  // route yang sudah ada...
+  mytool: myTool
+};
+```
+
+Untuk route bersarang, gunakan objek sebagai registry, misalnya `downloader: { tiktok, instagram }`. `worker/index.js` akan menyelesaikan setiap segmen URL dari registry tersebut.
+
+## Development dan deployment
+
+Persyaratan runtime: Node.js 20+.
+
+```bash
+npm install
+npm run dev
+```
+
+Build frontend:
+
+```bash
+npm run build
+```
+
+Deploy Worker:
+
+```bash
+npx wrangler deploy
+```
+
+Pastikan binding static assets `ASSETS` tetap tersedia di konfigurasi Worker seperti yang dipakai oleh `worker/index.js`. Tidak ada environment variable API key baru yang diwajibkan untuk downloader pada revisi ini.
+
+---
+
+## Changelog
+
+### 2026-12-15 — Modular API + downloader split
+
+- Mengelompokkan API handler berdasarkan domain: `system`, `utilities`, `ai`, dan `creative`.
+- Memindahkan registry routing ke struktur nested agar folder internal bisa rapi tanpa mengubah URL publik endpoint yang sudah ada.
+- Menghapus mesin downloader tunggal `functions/api/downloader.js`.
+- Menambahkan mesin mandiri `downloader/tiktok.js` dan `downloader/instagram.js`.
+- Memindahkan helper validasi URL, request timeout, normalisasi media, dan relay ke `downloader/_shared.js`.
+- Menghapus fallback provider API TikWM, Siputzx, Vreden, dan Cobalt dari downloader.
+- TikTok diarahkan ke form website SSSTik; Instagram menggunakan halaman embed dan halaman publik Instagram.
+- Menghapus route all-in-one `/api/downloader`; menambahkan `/api/downloader/tiktok` dan `/api/downloader/instagram`.
+- Memperbarui daftar endpoint pada UI playground dan status endpoint count.
+- Menyatukan catatan rebuild, desain UI, perbaikan UI, layout hotfix, dan changelog UI ke README ini.
+
+### 2026-12-15 — UI endpoint catalog update
+
+- Menghapus badge API key yang berulang pada setiap kartu endpoint.
+- Menambahkan kontrol Base URL yang bisa disalin di bawah ringkasan katalog.
+- Mempertahankan filter kategori, endpoint accordion, playground, request execution, dan response viewer.
+
+### 2026-12-15 — UI interaction and reliability fixes
+
+- Navbar, homepage, dan footer menampilkan status API berdasarkan hasil pemeriksaan `/api/status`, bukan status hijau statis.
+- Menambahkan timeout dan penanganan HTTP error, JSON invalid, dan application-level error untuk pemeriksaan status.
+- Memastikan request lokal hanya memakai middleware Vite saat development; preview mengarah ke origin API yang dikonfigurasi.
+- Menambahkan validasi parameter wajib, tipe input URL/number, dan timeout playground.
+- Menambahkan helper clipboard dengan fallback dan feedback hanya setelah copy berhasil.
+- Menyimpan filter kategori di query string, meningkatkan status pressed/expanded, dan memperbaiki keyboard interaction.
+- Memperbaiki scroll-to-top, responsive layout, JSON/code wrapping, reduced-motion, dan toast live region.
+
+### 2026-12-15 — UI layout hotfix
+
+- Memisahkan baris link footer agar tidak saling tumpang tindih di layar kecil.
+- Menghapus scroll otomatis saat mengganti kategori.
+- Menstabilkan gutter scrollbar agar layout tidak bergeser saat tinggi konten berubah.
+
+### 2026-12-15 — UI redesign and v3 interaction pass
+
+- Mempertahankan identitas visual obsidian/crimson dan mengurangi bagian promosi yang berulang.
+- Membuat endpoint playground tertutup secara default dan memperbaiki state kategori melalui URL.
+- Menambahkan pencarian keyboard, validasi inline, pembatalan request saat card dilepas, dan pencegahan request ganda.
+- Menambahkan scroll progress, tab navigation, hover states, loading skeleton, JSON highlighting, copy feedback, dan dukungan reduced-motion.
+- Tidak mengubah API handler dan konfigurasi Worker pada revisi UI sebelumnya.
+
+### 2026-12-15 — Previous downloader rebuild notes (superseded)
+
+- Catatan rebuild sebelumnya menggunakan TikWM sebagai resolver TikTok tunggal sambil mempertahankan provider lama untuk platform lain.
+- Strategi tersebut sudah digantikan oleh pemisahan endpoint dan mesin downloader pada revisi modular terbaru di atas.
+
+---
+
+## Verification notes
+
+- Route registry, nested path lookup, relative imports, dan endpoint catalog diperiksa pada source hasil revisi.
+- Syntax check dan smoke test lokal untuk route downloader dijalankan tanpa menghubungi layanan downloader eksternal.
+- Live success tidak dijamin: website downloader dan halaman publik media dapat berubah, membatasi request, atau menerapkan challenge kapan saja.
+- Jalankan `npm install && npm run build` dan lakukan uji URL publik di environment deployment sebelum digunakan.
