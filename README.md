@@ -33,8 +33,21 @@ SNYDERAPI/
 │       │   ├── chat.js          # GET /api/chat
 │       │   └── music.js         # GET /api/music
 │       ├── creative/
-│       │   ├── anime.js         # GET /api/anime
 │       │   └── canvas.js        # GET /api/canvas
+│       ├── anime/
+│       │   ├── _otakudesu.js    # Core Otakudesu scraper, DOM parser & handler factory
+│       │   ├── home.js          # GET /api/anime/home
+│       │   ├── schedule.js      # GET /api/anime/schedule
+│       │   ├── list.js          # GET /api/anime/list
+│       │   ├── genres.js        # GET /api/anime/genres
+│       │   ├── ongoing.js       # GET /api/anime/ongoing
+│       │   ├── completed.js     # GET /api/anime/completed
+│       │   ├── search.js        # GET /api/anime/search
+│       │   ├── genre.js         # GET /api/anime/genre
+│       │   ├── batch.js         # GET /api/anime/batch
+│       │   ├── detail.js        # GET /api/anime/detail
+│       │   ├── episode.js       # GET /api/anime/episode
+│       │   └── server.js        # GET | POST /api/anime/server
 │       └── downloader/
 │           ├── _shared.js      # URL validation, fetch helpers, normalize, relay
 │           ├── tiktok.js       # GET /api/downloader/tiktok
@@ -68,7 +81,18 @@ Semua handler didaftarkan melalui `functions/api/index.js`. Registry tersebut me
 | `GET /api/music` | Demo metadata generator musik |
 | `GET /api/downloader/tiktok` | Downloader untuk URL TikTok publik |
 | `GET /api/downloader/instagram` | Downloader untuk Reel/Post Instagram publik |
-| `GET /api/anime` | Kutipan anime acak |
+| `GET /api/anime/home` | Otakudesu ongoing & completed terbaru |
+| `GET /api/anime/schedule` | Jadwal rilis anime mingguan |
+| `GET /api/anime/list` | Daftar seluruh anime (A-Z) |
+| `GET /api/anime/genres` | Daftar semua genre Otakudesu |
+| `GET /api/anime/ongoing` | Daftar anime sedang tayang + pagination |
+| `GET /api/anime/completed` | Daftar anime tamat + pagination |
+| `GET /api/anime/search` | Pencarian anime berdasarkan kata kunci `q` |
+| `GET /api/anime/genre` | Filter anime berdasarkan `id` (genreId) |
+| `GET /api/anime/detail` | Detail anime, sinopsis, batch, & daftar episode |
+| `GET /api/anime/episode` | Detail episode, mirror server, & link download |
+| `GET /api/anime/server` | Resolve token `serverId` menjadi URL iframe video |
+| `GET /api/anime/batch` | Link download paket batch berdasarkan `id` (batchId) |
 | `GET /api/canvas` | Konfigurasi banner card |
 | `GET /api/random` | Secure random hexadecimal string |
 

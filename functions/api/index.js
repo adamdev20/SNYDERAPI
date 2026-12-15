@@ -5,10 +5,21 @@ import * as random from './system/random.js';
 import * as tools from './utilities/tools.js';
 import * as chat from './ai/chat.js';
 import * as music from './ai/music.js';
-import * as anime from './creative/anime.js';
 import * as canvas from './creative/canvas.js';
 import * as tiktokDownloader from './downloader/tiktok.js';
 import * as instagramDownloader from './downloader/instagram.js';
+import * as animeHome from './anime/home.js';
+import * as animeSchedule from './anime/schedule.js';
+import * as animeList from './anime/list.js';
+import * as animeGenres from './anime/genres.js';
+import * as animeOngoing from './anime/ongoing.js';
+import * as animeCompleted from './anime/completed.js';
+import * as animeSearch from './anime/search.js';
+import * as animeGenre from './anime/genre.js';
+import * as animeBatch from './anime/batch.js';
+import * as animeDetail from './anime/detail.js';
+import * as animeEpisode from './anime/episode.js';
+import * as animeServer from './anime/server.js';
 import * as jsonTool from './dev/json.js';
 import * as jwtTool from './dev/jwt.js';
 import * as urlTool from './dev/url.js';
@@ -27,7 +38,20 @@ export const API_ROUTES = {
     tiktok: tiktokDownloader,
     instagram: instagramDownloader
   },
-  anime,
+  anime: {
+    home: animeHome,
+    schedule: animeSchedule,
+    list: animeList,
+    genres: animeGenres,
+    ongoing: animeOngoing,
+    completed: animeCompleted,
+    search: animeSearch,
+    genre: animeGenre,
+    batch: animeBatch,
+    detail: animeDetail,
+    episode: animeEpisode,
+    server: animeServer
+  },
   canvas,
   random
 };

@@ -89,7 +89,7 @@ const CATEGORY_DESCRIPTIONS = {
   Tools: 'Status layanan dan utilitas untuk kebutuhan developer.',
   AI: 'Endpoint pemrosesan teks dan metadata berbasis prompt.',
   Downloader: 'Ekstraksi informasi media dari tautan platform publik.',
-  Anime: 'Kutipan acak beserta karakter dan judul serial anime.',
+  Anime: 'Scraper Otakudesu: jadwal rilis, ongoing, detail anime, episode, dan mirror streaming.',
   Canvas: 'Konfigurasi banner dengan pilihan teks dan tema.',
   Random: 'Data acak sederhana untuk eksperimen dan testing.'
 };
