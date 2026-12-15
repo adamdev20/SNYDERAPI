@@ -257,3 +257,39 @@ Pastikan binding static assets `ASSETS` tetap tersedia di konfigurasi Worker sep
 - Syntax check dan smoke test lokal untuk route downloader dijalankan tanpa menghubungi layanan downloader eksternal.
 - Live success tidak dijamin: website downloader dan halaman publik media dapat berubah, membatasi request, atau menerapkan challenge kapan saja.
 - Jalankan `npm install && npm run build` dan lakukan uji URL publik di environment deployment sebelum digunakan.
+
+## Developer & Media Utilities (2026-12-15)
+
+### JSON Formatter — `GET /api/dev/json`
+- `json` (wajib): JSON string, maksimal 500 KB.
+- `action`: `format` (default), `minify`, `validate`, atau `analyze`.
+- `format` menghasilkan JSON indentasi; `minify` menghapus whitespace; `validate` memeriksa validitas; `analyze` menyertakan ukuran byte, tipe, dan jumlah key.
+
+### JWT Decoder — `GET /api/dev/jwt`
+- `token` (wajib): JWT tiga bagian.
+- Decode header, payload, `iat`, dan `exp`. Tidak memverifikasi signature. Jangan kirim token aktif, kredensial, atau token rahasia.
+
+### URL Parser — `GET /api/dev/url`
+- `url` (wajib): URL HTTP/HTTPS.
+- Mengembalikan protocol, hostname, port, pathname, query, dan hash. Username pada URL disamarkan.
+
+### DNS Lookup — `GET /api/dev/dns`
+- `domain` (wajib), `type` opsional: `A`, `AAAA`, `MX`, `TXT`, `NS`, `CNAME`.
+- Menggunakan Cloudflare DNS-over-HTTPS; hanya melakukan lookup DNS, bukan fetch ke host target.
+
+### Color Converter — `GET /api/dev/color`
+- `color` atau `hex` (wajib): HEX 3 atau 6 digit.
+- Mengembalikan nilai HEX, RGB, dan HSL.
+
+### QR Code Generator — `GET /api/media/qr`
+- `text` (wajib), `size` opsional (100–1000, default 300).
+- Mengembalikan URL PNG dari layanan QR eksternal QRServer; gambar tidak di-host sendiri oleh SnyderAPI.
+
+### Changelog — 2026-12-15 Developer & Media Utilities
+- Menambahkan JSON Formatter/Minifier/Validator/Analyzer.
+- Menambahkan JWT Decoder (decode-only, tanpa verifikasi signature).
+- Menambahkan URL Parser dengan HTTP/HTTPS allowlist.
+- Menambahkan DNS Lookup via Cloudflare DNS-over-HTTPS.
+- Menambahkan HEX → RGB/HSL Color Converter.
+- Menambahkan QR Code Generator dengan URL gambar PNG dari provider eksternal.
+- Mendaftarkan keenam endpoint ke nested API registry dan katalog playground.

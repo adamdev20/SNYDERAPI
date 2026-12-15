@@ -5,10 +5,17 @@ export const CATEGORIES = [
   { id: 'Downloader', name: 'Downloader', color: '#a855f7', soft: 'rgba(168,85,247,0.15)', icon: 'download' },
   { id: 'Anime', name: 'Anime', color: '#ec4899', soft: 'rgba(236,72,153,0.15)', icon: 'sparkles' },
   { id: 'Canvas', name: 'Canvas', color: '#10b981', soft: 'rgba(16,185,129,0.15)', icon: 'palette' },
-  { id: 'Random', name: 'Random', color: '#eab308', soft: 'rgba(234,179,8,0.15)', icon: 'shuffle' }
+  { id: 'Random', name: 'Random', color: '#eab308', soft: 'rgba(234,179,8,0.15)', icon: 'shuffle' },
+  { id: 'Media', name: 'Media', color: '#06b6d4', soft: 'rgba(6,182,212,0.15)', icon: 'image' }
 ];
 
 export const ENDPOINTS = [
+  { id:'dev-json', category:'Tools', method:'GET', name:'JSON Formatter & Validator', path:'/api/dev/json', description:'Format, minify, validate, dan analisis ukuran serta struktur JSON.', params:[{name:'json',type:'string',required:true,defaultValue:'{"name":"SnyderAPI","version":2}',helper:'JSON mentah yang ingin diproses.'},{name:'action',type:'string',required:false,defaultValue:'format',options:['format','minify','validate','analyze'],helper:'Pilih format, minify, validate, atau analyze.'}] },
+  { id:'dev-jwt', category:'Tools', method:'GET', name:'JWT Decoder', path:'/api/dev/jwt', description:'Decode header dan payload JWT serta membaca klaim waktu. Tidak memverifikasi signature.', params:[{name:'token',type:'string',required:true,defaultValue:'',helper:'Gunakan token dummy untuk testing; jangan kirim token aktif atau rahasia.'}] },
+  { id:'dev-url', category:'Tools', method:'GET', name:'URL Parser', path:'/api/dev/url', description:'Memecah URL menjadi protocol, hostname, port, path, hash, dan query parameter.', params:[{name:'url',type:'url',required:true,defaultValue:'https://example.com/search?q=snyder&page=2',helper:'URL HTTP atau HTTPS yang ingin diurai.'}] },
+  { id:'dev-dns', category:'Tools', method:'GET', name:'DNS Lookup', path:'/api/dev/dns', description:'Mencari record DNS domain melalui Cloudflare DNS-over-HTTPS.', params:[{name:'domain',type:'string',required:true,defaultValue:'example.com',helper:'Nama domain tanpa protocol.'},{name:'type',type:'string',required:false,defaultValue:'A',options:['A','AAAA','MX','TXT','NS','CNAME'],helper:'Jenis record DNS.'}] },
+  { id:'dev-color', category:'Tools', method:'GET', name:'Color Converter', path:'/api/dev/color', description:'Mengonversi warna HEX menjadi nilai RGB dan HSL.', params:[{name:'color',type:'string',required:true,defaultValue:'#EF4444',helper:'Warna HEX 3 atau 6 digit.'}] },
+  { id:'media-qr', category:'Media', method:'GET', name:'QR Code Generator', path:'/api/media/qr', description:'Membuat URL gambar QR Code PNG dari teks atau URL.', params:[{name:'text',type:'string',required:true,defaultValue:'https://api.adamsnyder.my.id',helper:'Teks atau URL yang akan dimasukkan ke QR.'},{name:'size',type:'number',required:false,defaultValue:'300',helper:'Ukuran gambar 100–1000 piksel.'}] },
   {
     id: 'status-health',
     category: 'Tools',
