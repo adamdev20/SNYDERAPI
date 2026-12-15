@@ -3,11 +3,12 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "SnyderAPI - Modular Edge REST API & Portal (React + Vite + Cloudflare Pages)",
+  "description": "SnyderAPI - Modular Edge REST API & Portal (React + Vite + Cloudflare Workers + Static Assets)",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test"
   },
   "dependencies": {
     "react": "^18.3.1",

@@ -26,6 +26,13 @@ export function errorResponse(message, status = 400, extra = {}) {
   );
 }
 
+export function methodNotAllowedResponse(message, allow = 'GET, POST, OPTIONS') {
+  const response = errorResponse(message, 405, { allow });
+  const headers = new Headers(response.headers);
+  headers.set('Allow', allow);
+  return new Response(response.body, { status: 405, headers });
+}
+
 export function optionsResponse() {
   return new Response(null, {
     status: 204,
@@ -41,16 +48,23 @@ export async function getParams(request) {
   const params = Object.fromEntries(url.searchParams.entries());
 
   if (request.method === 'POST') {
-    const contentType = request.headers.get('content-type') || '';
-    if (contentType.includes('application/json')) {
-      try {
-        const body = await request.json();
-        if (body && typeof body === 'object') {
+    const contentType = (request.headers.get('content-type') || '').toLowerCase();
+    try {
+      const rawBody = await request.text();
+      if (!rawBody) return params;
+
+      if (contentType.includes('application/json')) {
+        const body = JSON.parse(rawBody);
+        if (body && typeof body === 'object' && !Array.isArray(body)) {
           Object.assign(params, body);
         }
-      } catch {
-        // Abaikan jika body bukan JSON valid
+      } else if (contentType.includes('application/x-www-form-urlencoded')) {
+        for (const [key, value] of new URLSearchParams(rawBody)) {
+          params[key] = value;
+        }
       }
+    } catch {
+      // Invalid optional body is ignored; endpoint-level validation returns the useful error.
     }
   }
 

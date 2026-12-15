@@ -91,7 +91,7 @@ export const ENDPOINTS = [
     name: 'All In One Downloader',
     path: '/api/downloader',
     description:
-      'Mengekstrak tautan unduhan video, gambar, dan audio dari berbagai platform publik seperti TikTok, Instagram Reels/Post, YouTube, Facebook, X/Twitter, Threads, Pinterest, dan SoundCloud.',
+      'Mengekstrak tautan video, gambar, atau audio dari media publik melalui parser langsung dan provider fallback. Hasil bergantung pada dukungan platform, provider yang tersedia, dan jenis media yang diminta.',
     params: [
       {
         name: 'url',
