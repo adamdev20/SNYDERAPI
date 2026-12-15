@@ -6,6 +6,7 @@ import {
   CheckIcon
 } from './Icons.jsx';
 import { copyText } from '../utils/clipboard.js';
+import { highlightJson } from '../utils/highlightJson.jsx';
 
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes < 0) return '—';
@@ -39,10 +40,14 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
   const [showIntegration, setShowIntegration] = useState(false);
   const [loading, setLoading] = useState(false);
   const [responseState, setResponseState] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState({});
   const feedbackTimers = useRef({});
+  const abortRef = useRef(null);
 
   useEffect(() => () => {
     Object.values(feedbackTimers.current).forEach((timer) => window.clearTimeout(timer));
+    // Cancel an in-flight request if the card unmounts (e.g. category switch).
+    abortRef.current?.abort();
   }, []);
 
   useEffect(() => {
@@ -88,10 +93,17 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
 
   const handleParamChange = (name, value) => {
     setParamValues((prev) => ({ ...prev, [name]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[name]) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
   };
 
   const handleResetParams = () => {
     setParamValues(initialValues);
+    setFieldErrors({});
     onToast('Parameter di-reset ke default');
   };
 
@@ -127,6 +139,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
   };
 
   const handleExecute = async () => {
+    if (loading) return; // Enter-key spam must not fire duplicate requests.
     const missing = ep.params.filter((param) =>
       param.required && !String(paramValues[param.name] ?? '').trim()
     );
@@ -142,6 +155,12 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
       }
     });
     if (missing.length || invalidUrls.length) {
+      const errors = {};
+      missing.forEach((param) => { errors[param.name] = 'Wajib diisi'; });
+      invalidUrls.forEach((param) => { errors[param.name] = 'URL harus diawali http:// atau https://'; });
+      setFieldErrors(errors);
+      const firstBad = (missing[0] || invalidUrls[0]).name;
+      window.requestAnimationFrame(() => document.getElementById(`inp_${ep.id}_${firstBad}`)?.focus());
       setResponseState({
         ok: false,
         meta: 'VALIDATION ERROR',
@@ -161,6 +180,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
       return;
     }
 
+    setFieldErrors({});
     setLoading(true);
     setResponseState({
       ok: true,
@@ -172,6 +192,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
     });
     const startedAt = performance.now();
     const controller = new AbortController();
+    abortRef.current = controller;
     const timeout = window.setTimeout(() => controller.abort(), 60000);
 
     try {
@@ -229,7 +250,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
   };
 
   return (
-    <div className={`ep-item ${isOpen ? 'open' : ''}`}>
+    <div className={`ep-item spot ${isOpen ? 'open' : ''}`}>
       <button
         type="button"
         className="ep-summary"
@@ -237,14 +258,14 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
         aria-expanded={isOpen}
         aria-controls={isOpen ? `ep-body-${ep.id}` : undefined}
       >
-        <div style={{ minWidth: 0 }}>
-          <div className="ep-method-row">
+        <span className="ep-summary-main">
+          <span className="ep-method-row">
             <span className="method-badge">{ep.method}</span>
             <strong className="ep-title">{ep.name}</strong>
-          </div>
+          </span>
           <code className="ep-path">{ep.path}</code>
-          <p className="ep-desc">{ep.description}</p>
-        </div>
+          <span className="ep-desc">{ep.description}</span>
+        </span>
         <span className="ep-expand-btn">
           <ChevronDownIcon size={15} />
         </span>
@@ -318,7 +339,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
                     {Array.isArray(p.options) && p.options.length > 0 ? (
                       <select
                         id={`inp_${ep.id}_${p.name}`}
-                        className="param-input param-select"
+                        className={`param-input param-select ${fieldErrors[p.name] ? 'is-invalid' : ''}`}
                         value={paramValues[p.name] ?? ''}
                         required={Boolean(p.required)}
                         onChange={(e) => handleParamChange(p.name, e.target.value)}
@@ -332,7 +353,8 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
                     ) : (
                       <input
                         id={`inp_${ep.id}_${p.name}`}
-                        className="param-input"
+                        className={`param-input ${fieldErrors[p.name] ? 'is-invalid' : ''}`}
+                        aria-invalid={Boolean(fieldErrors[p.name])}
                         value={paramValues[p.name] ?? ''}
                         type={p.type === 'url' ? 'url' : p.type === 'number' ? 'number' : 'text'}
                         required={Boolean(p.required)}
@@ -344,6 +366,7 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
                       />
                     )}
 
+                    {fieldErrors[p.name] && <div className="field-error" role="alert">{fieldErrors[p.name]}</div>}
                     {p.helper && <div className="param-helper">{p.helper}</div>}
                   </div>
                 ))
@@ -360,10 +383,10 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
                   onClick={handleExecute}
                   disabled={loading}
                 >
-                  <PlayIcon size={14} />
-                  {loading ? 'Executing...' : 'Execute Request'}
+                  {loading ? <span className="spinner" aria-hidden="true"></span> : <PlayIcon size={14} />}
+                  {loading ? 'Executing…' : 'Execute Request'}
                 </button>
-                <span className="exec-hint">Tekan Enter di field untuk eksekusi</span>
+                <span className="exec-hint">Tekan <kbd className="kbd">Enter</kbd> di field untuk eksekusi</span>
               </div>
 
               {responseState && (
@@ -401,7 +424,11 @@ export default function EndpointCard({ ep, isOpen, onToggle, onToast }) {
                     <span>{formatBytes(responseState.sizeBytes)}</span>
                     {responseState.contentType && <span className="response-content-type">{responseState.contentType}</span>}
                   </div>
-                  <pre className="response-json">{responseState.body}</pre>
+                  {loading ? (
+                    <div className="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                  ) : (
+                    <pre className="response-json">{highlightJson(responseState.body)}</pre>
+                  )}
                 </section>
               )}
             </div>

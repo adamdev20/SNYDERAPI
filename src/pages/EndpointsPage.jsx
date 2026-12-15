@@ -8,10 +8,11 @@ import {
   CloseIcon,
   ChevronDownIcon,
   CategoryIcon,
-  CopyIcon
+  CopyIcon,
+  CheckIcon
 } from '../components/Icons.jsx';
 
-export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
+export default function EndpointsPage({ initialCat = 'Tools', navNonce = 0, onToast }) {
   const [activeCat, setActiveCat] = useState(() =>
     CATEGORIES.some((c) => c.id === initialCat) ? initialCat : 'Tools'
   );
@@ -21,12 +22,17 @@ export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
   ));
   // Category selection is the default; endpoint playgrounds stay collapsed until requested.
   const [openEps, setOpenEps] = useState(() => new Set());
+  // While searching, groups are forced open; this lets the user still collapse one.
+  const [searchClosed, setSearchClosed] = useState(() => new Set());
+  const [copiedBase, setCopiedBase] = useState(false);
   const searchRef = useRef(null);
   const baseUrl = `https://${SITE_CONFIG.domain}`;
 
   const handleCopyBaseUrl = async () => {
     try {
       await copyText(baseUrl);
+      setCopiedBase(true);
+      window.setTimeout(() => setCopiedBase(false), 1500);
       onToast?.('Base URL berhasil disalin');
     } catch (error) {
       onToast?.(error.message || 'Gagal menyalin Base URL');
@@ -39,7 +45,12 @@ export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
       setOpenEps(new Set());
       if (initialCat === 'All') setOpenCats(new Set());
     }
-  }, [initialCat]);
+  }, [initialCat, navNonce]);
+
+  // New search term → reset any per-search collapsed groups.
+  useEffect(() => {
+    setSearchClosed(new Set());
+  }, [query]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
@@ -89,14 +100,23 @@ export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
     setOpenEps(new Set());
     if (catId === 'All') setOpenCats(new Set());
     const url = new URL(window.location.href);
-    if (catId === 'All') url.searchParams.delete('cat');
-    else url.searchParams.set('cat', catId);
+    // Always persist the selection (incl. "All") so refresh / shared links restore it.
+    url.searchParams.set('cat', catId);
     window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
     // Category pills are in-page filters. Preserve the reader's current scroll
     // position instead of moving the entire page when the selected category changes.
   };
 
   const toggleCat = (catId) => {
+    if (q) {
+      setSearchClosed((prev) => {
+        const next = new Set(prev);
+        if (next.has(catId)) next.delete(catId);
+        else next.add(catId);
+        return next;
+      });
+      return;
+    }
     setOpenCats((prev) => {
       const next = new Set(prev);
       if (next.has(catId)) next.delete(catId);
@@ -153,9 +173,9 @@ export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
             <div className="catalog-base-url">
               <span className="catalog-base-label">BASE URL</span>
               <code>{baseUrl}</code>
-              <button type="button" onClick={handleCopyBaseUrl} aria-label="Salin API base URL">
-                <CopyIcon size={13} />
-                <span>Copy</span>
+              <button type="button" className={copiedBase ? 'copied' : ''} onClick={handleCopyBaseUrl} aria-label="Salin API base URL">
+                {copiedBase ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
+                <span>{copiedBase ? 'Tersalin' : 'Copy'}</span>
               </button>
             </div>
           </div>
@@ -220,7 +240,7 @@ export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
 
       <section className="catalog-results" aria-label="Daftar endpoint">
         <div className="catalog-results-meta" aria-live="polite">
-          <span>
+          <span key={`${activeCat}-${q}-${filtered.length}`} className="results-pop">
             <strong>{filtered.length}</strong> endpoint {q ? 'ditemukan' : activeCat === 'All' ? 'tersedia' : `di ${activeCatObj?.name || activeCat}`}
           </span>
         </div>
@@ -267,11 +287,11 @@ export default function EndpointsPage({ initialCat = 'Tools', onToast }) {
         ) : catsToShow.length > 0 ? (
           catsToShow.map((cat) => {
             const eps = filtered.filter((e) => e.category === cat.id);
-            const isOpen = q ? true : openCats.has(cat.id);
+            const isOpen = q ? !searchClosed.has(cat.id) : openCats.has(cat.id);
             return (
               <div
                 key={cat.id}
-                className={`cat-group ${isOpen ? 'open' : ''}`}
+                className={`cat-group spot ${isOpen ? 'open' : ''}`}
                 style={{ '--accent': cat.color, '--accent-soft': cat.soft }}
               >
                 <button

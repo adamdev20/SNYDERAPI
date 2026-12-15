@@ -4,6 +4,8 @@ import Footer from './components/Footer.jsx';
 import Toast from './components/Toast.jsx';
 import HomePage from './pages/HomePage.jsx';
 import EndpointsPage from './pages/EndpointsPage.jsx';
+import ScrollProgress from './components/ScrollProgress.jsx';
+import usePointerEffects from './hooks/usePointerEffects.js';
 
 function parseLocation() {
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
@@ -19,7 +21,10 @@ export default function App() {
   const [toast, setToast] = useState({ message: '', visible: false });
   const [liveStatus, setLiveStatus] = useState(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
+  const [navNonce, setNavNonce] = useState(0);
   const toastTimer = useRef(null);
+
+  usePointerEffects();
 
   const showToast = useCallback((message) => {
     setToast({ message, visible: true });
@@ -33,13 +38,18 @@ export default function App() {
     const url = new URL(to, window.location.origin);
     window.history.pushState({}, '', `${url.pathname}${url.search}${url.hash}`);
     setLoc(parseLocation());
+    // Lets the Endpoints page re-sync even when the route/category string is unchanged.
+    setNavNonce((n) => n + 1);
     if (!url.hash) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, []);
 
   useEffect(() => {
-    const onPopState = () => setLoc(parseLocation());
+    const onPopState = () => {
+      setLoc(parseLocation());
+      setNavNonce((n) => n + 1);
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -99,6 +109,7 @@ export default function App() {
 
   return (
     <>
+      <ScrollProgress />
       <Navbar
         route={loc.route}
         navigate={navigate}
@@ -108,7 +119,7 @@ export default function App() {
       />
 
       {isEndpoints ? (
-        <EndpointsPage initialCat={loc.cat} onToast={showToast} />
+        <EndpointsPage initialCat={loc.cat} navNonce={navNonce} onToast={showToast} />
       ) : (
         <HomePage
           navigate={navigate}

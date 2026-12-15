@@ -9,6 +9,14 @@ import {
   CategoryIcon
 } from '../components/Icons.jsx';
 import { copyText } from '../utils/clipboard.js';
+import CountUp from '../components/CountUp.jsx';
+
+const CODE_TABS = [
+  { id: 'js', label: 'fetch.js' },
+  { id: 'curl', label: 'cURL' },
+  { id: 'py', label: 'python' },
+  { id: 'php', label: 'php' }
+];
 
 const HERO_SNIPPETS = {
   js: {
@@ -131,6 +139,32 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
     }
   };
 
+  const heroRef = useRef(null);
+
+  // Soft glow that trails the pointer inside the hero (CSS vars, no re-render).
+  const handleHeroMove = (event) => {
+    const node = heroRef.current;
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    node.style.setProperty('--gx', `${event.clientX - rect.left}px`);
+    node.style.setProperty('--gy', `${event.clientY - rect.top}px`);
+  };
+
+  // WAI-ARIA tabs: arrow keys / Home / End move between code tabs.
+  const handleTabKeys = (event) => {
+    const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
+    if (!keys.includes(event.key)) return;
+    event.preventDefault();
+    const index = CODE_TABS.findIndex((tab) => tab.id === codeLang);
+    let next = index;
+    if (event.key === 'ArrowRight') next = (index + 1) % CODE_TABS.length;
+    if (event.key === 'ArrowLeft') next = (index - 1 + CODE_TABS.length) % CODE_TABS.length;
+    if (event.key === 'Home') next = 0;
+    if (event.key === 'End') next = CODE_TABS.length - 1;
+    setCodeLang(CODE_TABS[next].id);
+    event.currentTarget.querySelectorAll('[role="tab"]')[next]?.focus();
+  };
+
   const handleGoTo = (event, path) => {
     event.preventDefault();
     navigate(path);
@@ -140,7 +174,8 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
 
   return (
     <main ref={mainRef}>
-      <section className="hero-wrap">
+      <section className="hero-wrap" ref={heroRef} onPointerMove={handleHeroMove}>
+        <div className="hero-glow" aria-hidden="true"></div>
         <div className="container hero">
           <div className="hero-left">
             <div className="status-pill" aria-live="polite">
@@ -200,7 +235,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
                   <span className="wd yellow"></span>
                   <span className="wd green"></span>
                 </div>
-                <span className="win-title">api.adamsnyder.my.id</span>
+                <span className="win-title caret">api.adamsnyder.my.id</span>
                 <span className={`win-latency ${liveStatus ? (liveStatus.ok ? '' : 'win-latency-error') : 'win-latency-idle'}`}>
                   <BoltIcon size={12} />
                   {checkingStatus ? 'Checking…' : liveStatus ? (liveStatus.ok ? `${liveStatus.ms}ms` : 'Offline') : 'Not checked'}
@@ -208,18 +243,14 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
               </div>
 
               <div className="code-tabs">
-                <div className="tabs-left" role="tablist" aria-label="Bahasa contoh kode">
-                  {[
-                    { id: 'js', label: 'fetch.js' },
-                    { id: 'curl', label: 'cURL' },
-                    { id: 'py', label: 'python' },
-                    { id: 'php', label: 'php' }
-                  ].map((tab) => (
+                <div className="tabs-left" role="tablist" aria-label="Bahasa contoh kode" onKeyDown={handleTabKeys}>
+                  {CODE_TABS.map((tab) => (
                     <button
                       key={tab.id}
                       type="button"
                       role="tab"
                       aria-selected={codeLang === tab.id}
+                      tabIndex={codeLang === tab.id ? 0 : -1}
                       className={`code-tab ${codeLang === tab.id ? 'active' : ''}`}
                       onClick={() => setCodeLang(tab.id)}
                     >
@@ -270,6 +301,25 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
         </div>
       </section>
 
+      <section className="container stat-strip reveal" aria-label="Ringkasan SnyderAPI">
+        <div className="stat-item">
+          <div className="stat-num"><CountUp to={ENDPOINTS.length} /><span className="accent">+</span></div>
+          <div className="stat-label">Endpoint aktif</div>
+        </div>
+        <div className="stat-item">
+          <div className="stat-num"><CountUp to={showcaseCats.length} /></div>
+          <div className="stat-label">Kategori API</div>
+        </div>
+        <div className="stat-item">
+          <div className="stat-num"><CountUp to={0} /><span className="accent"> key</span></div>
+          <div className="stat-label">Tanpa API key</div>
+        </div>
+        <div className="stat-item">
+          <div className="stat-num">JSON</div>
+          <div className="stat-label">Respons terstruktur</div>
+        </div>
+      </section>
+
       <section className="container categories-showcase" id="categories">
         <div className="section-head-row">
           <div>
@@ -295,7 +345,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
               <a
                 key={category.id}
                 href={`/endpoints?cat=${encodeURIComponent(category.id)}`}
-                className="card cat-showcase-card reveal"
+                className="card cat-showcase-card spot reveal"
                 style={{ '--cat-color': category.color, '--cat-soft': category.soft }}
                 onClick={(event) => handleGoTo(event, `/endpoints?cat=${encodeURIComponent(category.id)}`)}
               >
