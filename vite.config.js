@@ -13,7 +13,7 @@ function cloudflareFunctionsDevPlugin() {
 
         try {
           const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-          const endpointName = parsedUrl.pathname.replace(/^\/api\/(v1\/)?/, '').replace(/\/+$/, '');
+          const endpointName = parsedUrl.pathname.replace(/^\/api\//, '').replace(/\/+$/, '');
           if (!endpointName || endpointName.startsWith('_') || endpointName.includes('/')) {
             return next();
           }
