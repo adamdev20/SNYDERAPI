@@ -1,117 +1,73 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { API_ROUTES } from './functions/api/index.js';
-import { jsonResponse, errorResponse, methodNotAllowedResponse, optionsResponse } from './functions/api/_utils.js';
-import { getApiSlug, resolveApiHandler } from './functions/api/_router.js';
-
-async function readIncomingBody(req) {
-  if (['GET', 'HEAD', 'OPTIONS'].includes(String(req.method || 'GET').toUpperCase())) {
-    return undefined;
-  }
-
-  const chunks = [];
-  for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-  if (!chunks.length) return undefined;
-  return Buffer.concat(chunks);
-}
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 function cloudflareFunctionsDevPlugin() {
   return {
     name: 'cloudflare-functions-dev',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
-        if (!req.url) return next();
-
-        let parsedUrl;
-        try {
-          parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-        } catch {
-          return next();
-        }
-
-        const endpointName = getApiSlug(parsedUrl.pathname);
-        if (endpointName === null) return next();
+        if (!req.url || !req.url.startsWith('/api/')) return next();
 
         try {
-          if (!endpointName) {
-            if (String(req.method || 'GET').toUpperCase() === 'OPTIONS') {
-              const response = optionsResponse();
-              res.statusCode = response.status;
-              response.headers.forEach((value, key) => res.setHeader(key, value));
-              res.end();
-              return;
-            }
-            if (String(req.method || 'GET').toUpperCase() !== 'GET') {
-              const response = methodNotAllowedResponse('Method tidak didukung pada /api', 'GET, OPTIONS');
-              res.statusCode = response.status;
-              response.headers.forEach((value, key) => res.setHeader(key, value));
-              res.end(await response.text());
-              return;
-            }
-            const response = jsonResponse({
-              status: true,
-              service: 'SnyderAPI',
-              version: '2.0.0',
-              endpoints: Object.keys(API_ROUTES).map((key) => `/api/${key}`)
-            });
-            res.statusCode = response.status;
-            response.headers.forEach((value, key) => res.setHeader(key, value));
-            res.end(await response.text());
+          const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+          const endpointName = parsedUrl.pathname.replace(/^\/api\//, '').replace(/\/+$/, '');
+          if (!endpointName || endpointName.startsWith('_') || endpointName.includes('/')) {
+            return next();
+          }
+
+          const fnFile = path.resolve(process.cwd(), 'functions', 'api', `${endpointName}.js`);
+          if (!fs.existsSync(fnFile)) {
+            res.statusCode = 404;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ status: false, error: `Endpoint /api/${endpointName} not found` }));
             return;
           }
 
-          const mod = API_ROUTES[endpointName];
-          if (!mod) {
-            const response = errorResponse(`Endpoint /api/${endpointName} tidak ditemukan`, 404, {
-              available_endpoints: Object.keys(API_ROUTES).map((key) => `/api/${key}`)
-            });
-            res.statusCode = response.status;
-            response.headers.forEach((value, key) => res.setHeader(key, value));
-            res.end(await response.text());
-            return;
-          }
+          const modUrl = `${pathToFileURL(fnFile).href}?t=${Date.now()}`;
+          const mod = await import(modUrl);
+          const handler =
+            (req.method === 'OPTIONS' && (mod.onRequestOptions || mod.onRequest)) ||
+            (req.method === 'POST' && (mod.onRequestPost || mod.onRequest)) ||
+            mod.onRequestGet ||
+            mod.onRequest;
 
-          const method = String(req.method || 'GET').toUpperCase();
-          const handler = resolveApiHandler(mod, method);
           if (!handler) {
-            const response = methodNotAllowedResponse(
-              `Method ${method} tidak didukung pada /api/${endpointName}`,
-              'GET, POST, OPTIONS'
-            );
-            res.statusCode = response.status;
-            response.headers.forEach((value, key) => res.setHeader(key, value));
-            res.end(await response.text());
+            res.statusCode = 405;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(JSON.stringify({ status: false, error: 'Method Not Allowed' }));
             return;
           }
 
           const headers = new Headers();
-          for (const [key, value] of Object.entries(req.headers)) {
-            if (typeof value === 'string') headers.set(key, value);
-            else if (Array.isArray(value)) headers.set(key, value.join(', '));
+          for (const [k, v] of Object.entries(req.headers)) {
+            if (typeof v === 'string') headers.set(k, v);
+            else if (Array.isArray(v)) headers.set(k, v.join(', '));
           }
 
-          const body = await readIncomingBody(req);
-          const requestInit = { method, headers };
-          if (body !== undefined) requestInit.body = body;
-          const webRequest = new Request(parsedUrl.toString(), requestInit);
+          const webReq = new Request(parsedUrl.toString(), {
+            method: req.method || 'GET',
+            headers
+          });
 
-          const response = await handler({
-            request: webRequest,
+          const webRes = await handler({
+            request: webReq,
             env: process.env,
             params: {},
             waitUntil: () => {},
             next: () => new Response('Not Found', { status: 404 })
           });
 
-          res.statusCode = response.status;
-          response.headers.forEach((value, key) => res.setHeader(key, value));
-          res.end(await response.text());
-        } catch (error) {
-          console.error(`[SnyderAPI dev] ${req.method} ${parsedUrl.pathname} failed`, error);
-          const response = errorResponse('Internal Server Error', 500);
-          res.statusCode = response.status;
-          response.headers.forEach((value, key) => res.setHeader(key, value));
-          res.end(await response.text());
+          res.statusCode = webRes.status;
+          webRes.headers.forEach((val, key) => res.setHeader(key, val));
+          const bodyText = await webRes.text();
+          res.end(bodyText);
+        } catch (err) {
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ status: false, error: err.message }));
         }
       });
     }
