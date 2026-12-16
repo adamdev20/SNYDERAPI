@@ -1,6 +1,6 @@
 import { createAnimeHandlers, otakudesuParser } from './_otakudesu.js';
 
-const { onRequestOptions, onRequestGet } = createAnimeHandlers(async (params) => {
+const { onRequestOptions, onRequestGet } = createAnimeHandlers(async (params, request) => {
   const serverId = params.id || params.serverId;
   if (!serverId) {
     const err = new Error('Parameter id wajib diisi');
@@ -9,6 +9,12 @@ const { onRequestOptions, onRequestGet } = createAnimeHandlers(async (params) =>
   }
 
   const data = await otakudesuParser.parseServerDetails(serverId);
+
+  if (data?.url && data.url.startsWith('http')) {
+    const origin = new URL(request.url).origin;
+    data.url = `${origin}/api/stream/anime/embed?url=${encodeURIComponent(data.url)}`;
+  }
+
   return { data };
 });
 
