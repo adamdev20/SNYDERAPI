@@ -1,17 +1,6 @@
-/* UI v4: tampilan dokumentasi REST API. Menimpa global.css; hapus import-nya untuk kembali. */
-:root{--bg:#0b0d12;--bg-elev:#10131a;--bg-card:#131720;--bg-input:#0d1016;--border:#232935;--muted:#9aa4b5;--get:#34d399;--radius-xl:12px;--radius-lg:10px}
-body{background:var(--bg)}
+/* UI v4: layout dokumentasi REST API di atas efek asli global.css */
+:root{color-scheme:dark;--get:#34d399}
 :focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
-.navbar{background:rgba(11,13,18,.92)}
-.brand-icon{background:var(--red);box-shadow:none;border-radius:8px}
-.nav-pill{background:transparent;border-color:transparent}
-.nav-pill a.active{background:#1d2330;box-shadow:none}
-.nav-indicator{background:#1d2330!important;box-shadow:none!important}
-.btn-primary,.btn-secondary,.btn-execute{border-radius:8px;box-shadow:none}
-.btn-primary,.btn-execute{background:#dc2626}
-.btn-primary:hover,.btn-execute:hover{background:#b91c1c;box-shadow:none}
-.hero h1{font-size:clamp(2rem,5vw,3rem)}
-.code-card{box-shadow:none}
 
 /* Format respons di Home */
 .ref{padding-top:32px;padding-bottom:48px}
@@ -41,9 +30,8 @@ body{background:var(--bg)}
   .catalog .catalog-top-row{grid-column:1/-1;padding:28px 0 20px;border-bottom:1px solid var(--border);margin-bottom:20px}
   .catalog .search-wrap{grid-column:2;grid-row:2}
   .catalog .cat-pills{grid-column:1;grid-row:2/span 2;position:sticky;top:80px;flex-direction:column;flex-wrap:nowrap;gap:2px;margin:0}
-  .catalog .cat-pill{width:100%;justify-content:flex-start;border-radius:8px;border-color:transparent;background:transparent;box-shadow:none}
-  .catalog .cat-pill:hover{background:var(--bg-card)}
-  .catalog .cat-pill.active{background:#1d2330;box-shadow:inset 3px 0 var(--red)}
+  .catalog .cat-pill{width:100%;justify-content:flex-start;border-radius:10px}
+  .catalog .cat-pill:hover:not(.active){transform:translateX(4px)}
   .catalog .cat-count{margin-left:auto}
   .catalog .catalog-results{grid-column:2;grid-row:3;min-width:0}
 }
@@ -55,3 +43,13 @@ body{background:var(--bg)}
   .cat-cards-grid .cat-sc-top{grid-row:span 2;align-self:start}
   .cat-cards-grid .cat-showcase-card h3,.cat-cards-grid .cat-showcase-card p{grid-column:2}
 }
+
+/* URL panjang dibungkus, tidak perlu digeser */
+.url-preview{overflow:visible;white-space:normal}
+.url-preview .url-string{white-space:normal;overflow:visible;overflow-wrap:anywhere;word-break:break-all;line-height:1.6}
+*{scrollbar-width:thin;scrollbar-color:#3a3a48 transparent}
+
+/* Hover interaktif */
+.ep-item,.resp-grid figure{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.ep-item:not(.open):hover,.resp-grid figure:hover{transform:translateY(-2px);border-color:var(--border-red);box-shadow:0 12px 30px rgba(0,0,0,.4)}
+@media (prefers-reduced-motion:reduce){.ep-item,.resp-grid figure,.cat-pill{transition:none;transform:none!important}}

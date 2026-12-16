@@ -214,7 +214,9 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
             </div>
 
             <h1>
-              REST API gratis untuk web, bot, dan automasi
+              The API portal
+              <br />
+              built for <span className="accent">builders.</span>
             </h1>
             <p className="hero-desc">
               Respons JSON, tanpa API key. Jelajahi endpoint, lihat contoh kode, lalu uji langsung dari browser.
