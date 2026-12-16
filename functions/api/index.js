@@ -20,6 +20,8 @@ import * as animeBatch from './stream/anime/batch.js';
 import * as animeDetail from './stream/anime/detail.js';
 import * as animeEpisode from './stream/anime/episode.js';
 import * as animeServer from './stream/anime/server.js';
+import * as animeEmbed from './stream/anime/embed.js';
+import * as animeProxy from './stream/anime/proxy.js';
 import * as donghuaHome from './stream/donghua/home.js';
 import * as donghuaOngoing from './stream/donghua/ongoing.js';
 import * as donghuaCompleted from './stream/donghua/completed.js';
@@ -34,8 +36,6 @@ import * as jwtTool from './dev/jwt.js';
 import * as urlTool from './dev/url.js';
 import * as dnsTool from './dev/dns.js';
 import * as colorTool from './dev/color.js';
-import * as animeEmbed from './stream/anime/embed.js';
-import * as animeProxy from './stream/anime/proxy.js';
 
 const animeRoutes = {
   home: animeHome,
@@ -49,7 +49,9 @@ const animeRoutes = {
   batch: animeBatch,
   detail: animeDetail,
   episode: animeEpisode,
-  server: animeServer
+  server: animeServer,
+  embed: animeEmbed,
+  proxy: animeProxy
 };
 
 const donghuaRoutes = {
