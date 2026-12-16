@@ -10,7 +10,7 @@ const { onRequestOptions, onRequestGet } = createAnimeHandlers(async (params, re
 
   const data = await otakudesuParser.parseServerDetails(serverId);
 
-  if (data?.url && data.url.startsWith('http')) {
+  if (data?.url && /^https?:\/\//i.test(data.url)) {
     const origin = new URL(request.url).origin;
     data.url = `${origin}/api/stream/anime/embed?url=${encodeURIComponent(data.url)}`;
   }
