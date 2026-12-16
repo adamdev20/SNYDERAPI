@@ -25,7 +25,6 @@ import * as jwtTool from './dev/jwt.js';
 import * as urlTool from './dev/url.js';
 import * as dnsTool from './dev/dns.js';
 import * as colorTool from './dev/color.js';
-import * as qrTool from './media/qr.js';
 
 export const API_ROUTES = {
   status,
