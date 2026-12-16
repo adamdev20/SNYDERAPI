@@ -34,6 +34,8 @@ import * as jwtTool from './dev/jwt.js';
 import * as urlTool from './dev/url.js';
 import * as dnsTool from './dev/dns.js';
 import * as colorTool from './dev/color.js';
+import * as animeEmbed from './stream/anime/embed.js';
+import * as animeProxy from './stream/anime/proxy.js';
 
 const animeRoutes = {
   home: animeHome,
