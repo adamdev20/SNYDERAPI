@@ -30,7 +30,6 @@ export const API_ROUTES = {
   status,
   tools,
   dev: { json: jsonTool, jwt: jwtTool, url: urlTool, dns: dnsTool, color: colorTool },
-  media: { qr: qrTool },
   chat,
   music,
   downloader: {
