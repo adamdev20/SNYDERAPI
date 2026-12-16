@@ -111,6 +111,28 @@ const QUICKSTART_STEPS = [
   }
 ];
 
+const RESPONSE_EXAMPLES = [
+  {
+    ok: true,
+    code: '200 OK',
+    url: '/api/dev/color?color=EF4444',
+    body: {
+      status: true,
+      result: {
+        hex: '#EF4444',
+        rgb: { r: 239, g: 68, b: 68, css: 'rgb(239, 68, 68)' },
+        hsl: { h: 0, s: 84, l: 60, css: 'hsl(0, 84%, 60%)' }
+      }
+    }
+  },
+  {
+    ok: false,
+    code: '400 Bad Request',
+    url: '/api/dev/color?color=xyz',
+    body: { status: false, error: 'Parameter color harus berupa HEX 3 atau 6 digit' }
+  }
+];
+
 export default function HomePage({ navigate, onToast, liveStatus, onPingLive, checkingStatus = false }) {
   const [codeLang, setCodeLang] = useState('js');
   const [copied, setCopied] = useState(false);
@@ -336,18 +358,15 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
       </section>
 
       <section className="container ref">
-        <h2>Referensi endpoint</h2>
-        <div className="ref-list">
-          {ENDPOINTS.slice(0, 6).map((ep) => {
-            const to = `/endpoints?cat=${ep.category}`;
-            return (
-              <a key={ep.id} href={to} onClick={(event) => handleGoTo(event, to)}>
-                <b>{ep.method}</b>
-                <code>{ep.path}</code>
-                <span>{ep.name}</span>
-              </a>
-            );
-          })}
+        <h2>Format respons</h2>
+        <p className="catalog-sub">Cek field <code>status</code> untuk tahu request berhasil atau gagal.</p>
+        <div className="resp-grid">
+          {RESPONSE_EXAMPLES.map((item) => (
+            <figure key={item.code}>
+              <figcaption><b className={item.ok ? 'is-ok' : 'is-error'}>{item.code}</b><code>{item.url}</code></figcaption>
+              <pre>{JSON.stringify(item.body, null, 2)}</pre>
+            </figure>
+          ))}
         </div>
       </section>
     </main>
