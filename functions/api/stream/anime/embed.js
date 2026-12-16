@@ -1,7 +1,8 @@
 import { errorResponse, optionsResponse } from '../../_utils.js';
 
 const ALLOWED = ['desustream.net', 'otakudesu.show', 'otakudesu.blog', 'otakudesu.live'];
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36';
+const UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36 Edg/136.0.0.0';
 
 const ok = (u) => {
   try {
@@ -23,7 +24,7 @@ export const onRequestGet = async ({ request }) => {
     headers: {
       'User-Agent': UA,
       Referer: 'https://otakudesu.show/',
-      Accept: 'text/html,application/xhtml+xml,*/*'
+      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
     },
     redirect: 'follow'
   });
@@ -36,7 +37,7 @@ export const onRequestGet = async ({ request }) => {
   });
 
   return new Response(html, {
-    status: 200,
+    status: res.status,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Access-Control-Allow-Origin': '*',
