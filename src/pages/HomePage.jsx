@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { CATEGORIES, ENDPOINTS } from '../data/endpoints.js';
+import { ENDPOINTS } from '../data/endpoints.js';
 import {
   ArrowRightIcon,
   ActivityIcon,
@@ -84,15 +84,32 @@ const HERO_SNIPPETS = {
   }
 };
 
-
-const CATEGORY_DESCRIPTIONS = {
-  Tools: 'Status layanan dan utilitas untuk kebutuhan developer.',
-  AI: 'Endpoint pemrosesan teks dan metadata berbasis prompt.',
-  Downloader: 'Ekstraksi informasi media dari tautan platform publik.',
-  Anime: 'Scraper Otakudesu: jadwal rilis, ongoing, detail anime, episode, dan mirror streaming.',
-  Canvas: 'Konfigurasi banner dengan pilihan teks dan tema.',
-  Random: 'Data acak sederhana untuk eksperimen dan testing.'
-};
+const QUICKSTART_STEPS = [
+  {
+    step: 'STEP 01',
+    title: 'Tanpa Autentikasi',
+    description: 'Panggil langsung URL endpoint dengan parameter query standar tanpa perlu daftar akun atau API key.',
+    color: '#ef4444',
+    soft: 'rgba(239,68,68,0.15)',
+    icon: 'grid'
+  },
+  {
+    step: 'STEP 02',
+    title: 'Cloudflare Edge Runtime',
+    description: 'Berjalan di infrastruktur edge global dengan HTTPS dan header CORS aktif untuk web maupun bot.',
+    color: '#f97316',
+    soft: 'rgba(249,115,22,0.15)',
+    icon: 'sparkles'
+  },
+  {
+    step: 'STEP 03',
+    title: 'Respons JSON Standar',
+    description: 'Setiap request mengembalikan payload JSON terstruktur dengan indikator status dan pesan error yang jelas.',
+    color: '#10b981',
+    soft: 'rgba(16,185,129,0.15)',
+    icon: 'wrench'
+  }
+];
 
 export default function HomePage({ navigate, onToast, liveStatus, onPingLive, checkingStatus = false }) {
   const [codeLang, setCodeLang] = useState('js');
@@ -138,7 +155,6 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
     }
   };
 
-  // WAI-ARIA tabs: arrow keys / Home / End move between code tabs.
   const handleTabKeys = (event) => {
     const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
     if (!keys.includes(event.key)) return;
@@ -157,8 +173,6 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
     event.preventDefault();
     navigate(path);
   };
-
-  const showcaseCats = CATEGORIES.filter((category) => category.id !== 'All');
 
   return (
     <main ref={mainRef}>
@@ -288,13 +302,13 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
         </div>
       </section>
 
-      <section className="container categories-showcase" id="categories">
+      <section className="container categories-showcase" id="quickstart">
         <div className="section-head-row">
           <div>
-            <span className="eyebrow eyebrow-dash">API DIRECTORY</span>
-            <h2>Find the right endpoint.</h2>
+            <span className="eyebrow eyebrow-dash">QUICK START</span>
+            <h2>Integrate in seconds.</h2>
             <p className="catalog-sub">
-              {showcaseCats.length} kategori · {ENDPOINTS.length} endpoint terdokumentasi.
+              Arsitektur ringan berbasis REST &amp; JSON, siap langsung dihubungkan ke project kamu.
             </p>
           </div>
           <a
@@ -307,28 +321,22 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
         </div>
 
         <div className="cat-cards-grid">
-          {showcaseCats.map((category) => {
-            const count = ENDPOINTS.filter((endpoint) => endpoint.category === category.id).length;
-            return (
-              <a
-                key={category.id}
-                href={`/endpoints?cat=${encodeURIComponent(category.id)}`}
-                className="card cat-showcase-card reveal"
-                style={{ '--cat-color': category.color, '--cat-soft': category.soft }}
-                onClick={(event) => handleGoTo(event, `/endpoints?cat=${encodeURIComponent(category.id)}`)}
-              >
-                <div className="cat-sc-top">
-                  <span className="cat-sc-icon">
-                    <CategoryIcon name={category.icon} size={18} />
-                  </span>
-                  <span className="cat-sc-badge">{count} API</span>
-                </div>
-                <h3>{category.name}</h3>
-                <p>{CATEGORY_DESCRIPTIONS[category.id] || `Lihat endpoint ${category.name}.`}</p>
-                <span className="cat-sc-link">Jelajahi <ArrowRightIcon size={13} /></span>
-              </a>
-            );
-          })}
+          {QUICKSTART_STEPS.map((item) => (
+            <div
+              key={item.step}
+              className="card cat-showcase-card reveal"
+              style={{ '--cat-color': item.color, '--cat-soft': item.soft }}
+            >
+              <div className="cat-sc-top">
+                <span className="cat-sc-icon">
+                  <CategoryIcon name={item.icon} size={18} />
+                </span>
+                <span className="cat-sc-badge">{item.step}</span>
+              </div>
+              <h3>{item.title}</h3>
+              <p>{item.description}</p>
+            </div>
+          ))}
         </div>
       </section>
     </main>
