@@ -159,7 +159,7 @@ export default function EndpointsPage({ initialCat = 'Tools', navNonce = 0, onTo
     catsToShow.length > 0 && catsToShow.every((c) => openCats.has(c.id));
 
   return (
-    <main className="container">
+    <main className="container catalog">
       <section className="catalog-header">
         <div className="catalog-top-row">
           <div>

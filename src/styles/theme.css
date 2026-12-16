@@ -1,0 +1,52 @@
+/* UI v4: tampilan dokumentasi REST API. Menimpa global.css; hapus import-nya untuk kembali. */
+:root{--bg:#0b0d12;--bg-elev:#10131a;--bg-card:#131720;--bg-input:#0d1016;--border:#232935;--muted:#9aa4b5;--get:#34d399;--radius-xl:12px;--radius-lg:10px}
+body{background:var(--bg)}
+:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+.navbar{background:rgba(11,13,18,.92)}
+.brand-icon{background:var(--red);box-shadow:none;border-radius:8px}
+.nav-pill{background:transparent;border-color:transparent}
+.nav-pill a.active{background:#1d2330;box-shadow:none}
+.nav-indicator{background:#1d2330!important;box-shadow:none!important}
+.btn-primary,.btn-secondary,.btn-execute{border-radius:8px;box-shadow:none}
+.btn-primary,.btn-execute{background:#dc2626}
+.btn-primary:hover,.btn-execute:hover{background:#b91c1c;box-shadow:none}
+.hero h1{font-size:clamp(2rem,5vw,3rem)}
+.code-card{box-shadow:none}
+
+/* Daftar endpoint di Home */
+.ref{padding-bottom:48px}
+.ref h2{margin-bottom:12px}
+.ref-list{border:1px solid var(--border);border-radius:10px;background:var(--bg-card);overflow:hidden}
+.ref-list a{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;padding:12px 14px;font-size:.84rem}
+.ref-list a+a{border-top:1px solid var(--border)}
+.ref-list a:hover{background:#1a202c}
+.ref-list code{font-family:var(--mono);overflow-wrap:anywhere}
+.ref-list span{color:var(--muted)}
+.ref-list b,.method-badge,.get-tag{font:700 .7rem var(--mono);color:var(--get)}
+.method-badge,.get-tag{background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.3);border-radius:5px;padding:2px 8px}
+
+/* Kartu endpoint */
+.ep-item{border-radius:10px;background:var(--bg-card)}
+.ep-item.open{border-color:#3b4458}
+.ep-summary-main{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ep-path{font-size:.86rem;color:var(--text);overflow-wrap:anywhere}
+.ep-desc{color:var(--muted)}
+.response-json,.code-pre pre{max-height:420px;overflow:auto}
+
+/* Katalog: sidebar kategori di layar lebar */
+@media (min-width:901px){
+  main.catalog{display:grid;grid-template-columns:210px minmax(0,1fr);column-gap:28px;align-content:start;align-items:start}
+  .catalog .catalog-header{display:contents}
+  .catalog .catalog-top-row{grid-column:1/-1;padding:28px 0 20px;border-bottom:1px solid var(--border);margin-bottom:20px}
+  .catalog .search-wrap{grid-column:2;grid-row:2}
+  .catalog .cat-pills{grid-column:1;grid-row:2/span 2;position:sticky;top:80px;flex-direction:column;flex-wrap:nowrap;gap:2px;margin:0}
+  .catalog .cat-pill{width:100%;justify-content:flex-start;border-radius:8px;border-color:transparent;background:transparent;box-shadow:none}
+  .catalog .cat-pill:hover{background:var(--bg-card)}
+  .catalog .cat-pill.active{background:#1d2330;box-shadow:inset 3px 0 var(--red)}
+  .catalog .cat-count{margin-left:auto}
+  .catalog .catalog-results{grid-column:2;grid-row:3;min-width:0}
+}
+@media (max-width:640px){
+  .ref-list a{grid-template-columns:44px minmax(0,1fr)}
+  .ref-list span{grid-column:2}
+}

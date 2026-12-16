@@ -192,13 +192,10 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
             </div>
 
             <h1>
-              The API portal
-              <br />
-              built for <span className="accent">builders.</span>
+              REST API gratis untuk web, bot, dan automasi
             </h1>
             <p className="hero-desc">
-              REST API publik dengan respons JSON untuk website, bot, dan automasi.
-              Jelajahi endpoint, lihat contoh kode, lalu uji langsung dari browser.
+              Respons JSON, tanpa API key. Jelajahi endpoint, lihat contoh kode, lalu uji langsung dari browser.
             </p>
 
             <div className="hero-cta">
@@ -207,7 +204,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
                 className="btn-primary btn-lg"
                 onClick={(event) => handleGoTo(event, '/endpoints')}
               >
-                Explore {ENDPOINTS.length} Endpoints
+                Lihat {ENDPOINTS.length} endpoint
                 <ArrowRightIcon size={15} />
               </a>
               <button
@@ -217,7 +214,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
                 disabled={checkingStatus}
               >
                 <ActivityIcon size={15} />
-                {checkingStatus ? 'Checking API…' : 'Test API status'}
+                {checkingStatus ? 'Mengecek…' : 'Cek status API'}
               </button>
             </div>
 
@@ -305,8 +302,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
       <section className="container categories-showcase" id="quickstart">
         <div className="section-head-row">
           <div>
-            <span className="eyebrow eyebrow-dash">QUICK START</span>
-            <h2>Integrate in seconds.</h2>
+                        <h2>Mulai dalam hitungan detik</h2>
             <p className="catalog-sub">
               Arsitektur ringan berbasis REST &amp; JSON, siap langsung dihubungkan ke project kamu.
             </p>
@@ -323,7 +319,7 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
         <div className="cat-cards-grid">
           {QUICKSTART_STEPS.map((item) => (
             <div
-              key={item.step}
+              key={item.title}
               className="card cat-showcase-card reveal"
               style={{ '--cat-color': item.color, '--cat-soft': item.soft }}
             >
@@ -331,12 +327,27 @@ export default function HomePage({ navigate, onToast, liveStatus, onPingLive, ch
                 <span className="cat-sc-icon">
                   <CategoryIcon name={item.icon} size={18} />
                 </span>
-                <span className="cat-sc-badge">{item.step}</span>
-              </div>
+                              </div>
               <h3>{item.title}</h3>
               <p>{item.description}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="container ref">
+        <h2>Referensi endpoint</h2>
+        <div className="ref-list">
+          {ENDPOINTS.slice(0, 6).map((ep) => {
+            const to = `/endpoints?cat=${ep.category}`;
+            return (
+              <a key={ep.id} href={to} onClick={(event) => handleGoTo(event, to)}>
+                <b>{ep.method}</b>
+                <code>{ep.path}</code>
+                <span>{ep.name}</span>
+              </a>
+            );
+          })}
         </div>
       </section>
     </main>
