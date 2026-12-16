@@ -873,7 +873,7 @@ export function createAnimeHandlers(executor, { allowPost = false } = {}) {
   const handle = async ({ request }) => {
     try {
       const params = await getParams(request);
-      const result = await executor(params);
+           const result = await executor(params, request);
       return jsonResponse({
         status: true,
         source: 'otakudesu',
