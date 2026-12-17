@@ -53,3 +53,11 @@
 .ep-item,.resp-grid figure{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
 .ep-item:not(.open):hover,.resp-grid figure:hover{transform:translateY(-2px);border-color:var(--border-red);box-shadow:0 12px 30px rgba(0,0,0,.4)}
 @media (prefers-reduced-motion:reduce){.ep-item,.resp-grid figure,.cat-pill{transition:none;transform:none!important}}
+
+/* Pengelompokan Anime / Donghua di tab Stream */
+.ep-group + .ep-group{margin-top:28px}
+.ep-group-title{font-size:1.05rem;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.ep-group-title small{font-size:.78rem;font-weight:400;color:var(--muted);margin-left:6px}
+.ep-group .ep-item{margin-top:8px}
+.ep-group .ep-path{margin:0}
+.ep-group .ep-desc{line-height:1.55;max-width:70ch}

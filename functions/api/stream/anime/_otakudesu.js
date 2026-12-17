@@ -160,6 +160,26 @@ const mainParser = {
 const { Text, Attr, Id, Num, Src, AnimeSrc } = mainParser;
 const { baseUrl } = OTAKUDESU_CONFIG;
 
+// Domain resmi sumber. Tambahkan di sini jika Otakudesu pindah domain.
+const ALLOWED_HOSTS = new Set([new URL(baseUrl).hostname, 'otakudesu.cloud', 'otakudesu.best']);
+
+function safeServerPayload(obj) {
+  let referer;
+  try {
+    referer = new URL(obj.referer || baseUrl, baseUrl);
+  } catch {
+    throw createHttpError(400, 'Parameter id/serverId tidak valid');
+  }
+  if (referer.protocol !== 'https:' || !ALLOWED_HOSTS.has(referer.hostname)) {
+    throw createHttpError(400, 'Sumber pada serverId tidak diizinkan');
+  }
+  const clean = { referer: referer.toString() };
+  for (const key of ['id', 'i', 'q', 'nonce', 'action', 'nonceAction']) {
+    if (['string', 'number'].includes(typeof obj[key])) clean[key] = obj[key];
+  }
+  return clean;
+}
+
 function getActiveOrigin(referer) {
   try {
     if (referer && referer.startsWith('http')) {
@@ -270,13 +290,13 @@ export const otakudesuScraper = {
     if (!res.ok) {
       throw createHttpError(
         res.status,
-        `Gagal mengambil nonce player (HTTP ${res.status}) | url: ${res.url} | body: ${text.slice(0, 120)}`
+        `Gagal mengambil nonce player (HTTP ${res.status})`
       );
     }
     try {
       return JSON.parse(text);
     } catch {
-      throw createHttpError(502, `Respons nonce tidak valid: ${text.slice(0, 120)}`);
+      throw createHttpError(502, `Respons nonce tidak valid`);
     }
   },
 
@@ -303,13 +323,13 @@ export const otakudesuScraper = {
     if (!res.ok) {
       throw createHttpError(
         res.status,
-        `Gagal mengambil URL server video (HTTP ${res.status}) | url: ${res.url} | body: ${text.slice(0, 120)}`
+        `Gagal mengambil URL server video (HTTP ${res.status})`
       );
     }
     try {
       return JSON.parse(text);
     } catch {
-      throw createHttpError(502, `Respons server video tidak valid: ${text.slice(0, 120)}`);
+      throw createHttpError(502, `Respons server video tidak valid`);
     }
   }
 };
@@ -793,7 +813,8 @@ export const otakudesuParser = {
       throw createHttpError(400, 'Payload serverId tidak valid');
     }
 
-    let referer = serverIdObj.referer || baseUrl;
+    serverIdObj = safeServerPayload(serverIdObj);
+    let referer = serverIdObj.referer;
     let nonceAction = serverIdObj.nonceAction || DEFAULT_NONCE_ACTION;
     delete serverIdObj.referer;
     delete serverIdObj.nonceAction;

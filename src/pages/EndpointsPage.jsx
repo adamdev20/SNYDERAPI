@@ -254,15 +254,27 @@ export default function EndpointsPage({
         {activeCat !== 'All' ? (
           filtered.length > 0 ? (
             <div className="ep-direct-list">
-              {filtered.map((ep) => (
-                <EndpointCard
-                  key={ep.id}
-                  ep={ep}
-                  isOpen={openEps.has(ep.id)}
-                  onToggle={() => toggleEp(ep.id)}
-                  onToast={onToast}
-                />
-              ))}
+              {(activeCat === 'Stream'
+                ? [['Anime', '/anime/'], ['Donghua', '/donghua/']]
+                : [['', '']]
+              ).map(([title, part]) => {
+                const items = filtered.filter((ep) => ep.path.includes(part));
+                if (!items.length) return null;
+                return (
+                  <section key={title} className="ep-group">
+                    {title && <h2 className="ep-group-title">{title} <small>{items.length} endpoint</small></h2>}
+                    {items.map((ep) => (
+                      <EndpointCard
+                        key={ep.id}
+                        ep={ep}
+                        isOpen={openEps.has(ep.id)}
+                        onToggle={() => toggleEp(ep.id)}
+                        onToast={onToast}
+                      />
+                    ))}
+                  </section>
+                );
+              })}
             </div>
           ) : (
             <div className="empty-state">
