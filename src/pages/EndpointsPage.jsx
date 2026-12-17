@@ -193,18 +193,6 @@ export default function EndpointsPage({
           )}
         </div>
 
-        {activeCat === 'Stream' && (
-          <div className="quickstart">
-            <h2>Cara pakai</h2>
-            <ol>
-              <li><strong>Cari judul</strong><code>/api/stream/anime/search?q=naruto</code><span>Ambil <b>animeId</b> dari hasil.</span></li>
-              <li><strong>Buka detail</strong><code>/api/stream/anime/detail?id=animeId</code><span>Ambil <b>episodeId</b> dari daftar episode.</span></li>
-              <li><strong>Putar episode</strong><code>/api/stream/anime/episode?id=episodeId</code><span>Berisi link video dan <b>serverId</b>.</span></li>
-              <li><strong>Ganti server</strong><code>/api/stream/anime/server?id=serverId</code><span>Mengembalikan link video lain.</span></li>
-            </ol>
-            <p>Untuk donghua, ganti <code>anime</code> dengan <code>donghua</code>. Jika gagal, respons berisi <code>status: false</code> dan pesan di <code>error</code>.</p>
-          </div>
-        )}
 
         <div className="search-wrap">
           <SearchIcon size={17} />
