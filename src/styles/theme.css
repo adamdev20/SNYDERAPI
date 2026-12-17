@@ -61,3 +61,24 @@
 .ep-group .ep-item{margin-top:8px}
 .ep-group .ep-path{margin:0}
 .ep-group .ep-desc{line-height:1.55;max-width:70ch}
+
+/* Cara pakai: alur 4 langkah, berurutan */
+.quickstart{border:1px solid var(--border);border-radius:14px;background:var(--bg-card);padding:18px 20px;margin-bottom:16px;min-width:0;font-size:.84rem;line-height:1.6}
+.quickstart h2{font-size:1.05rem;margin-bottom:12px}
+.quickstart ol{list-style:none;counter-reset:step;padding:0;margin:0}
+.quickstart li{counter-increment:step;position:relative;display:flex;flex-direction:column;gap:2px;padding:0 0 14px 40px;min-width:0}
+.quickstart li::before{content:counter(step);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;border:1px solid var(--border-red);display:grid;place-items:center;font-weight:700}
+.quickstart li:not(:last-child)::after{content:"";position:absolute;left:13px;top:30px;bottom:4px;width:1px;background:var(--border)}
+.quickstart code{font-family:var(--mono);font-size:.76rem;overflow-wrap:anywhere}
+.quickstart li span,.quickstart p{color:var(--muted)}
+.quickstart p{border-top:1px solid var(--border);padding-top:10px}
+/* Daftar endpoint lebih lega dan judul grup menempel saat digulir */
+.ep-group-title{position:sticky;top:64px;z-index:2;background:var(--bg,#0b0b10);padding-top:10px}
+.ep-group .ep-summary{padding:14px 16px}
+.ep-group .ep-title{font-size:.98rem}
+@media (min-width:901px){
+  .catalog .quickstart{grid-column:2;grid-row:2}
+  .catalog .quickstart ~ .search-wrap{grid-row:3}
+  .catalog .quickstart ~ .cat-pills{grid-row:2/span 3}
+  .catalog .quickstart ~ .catalog-results{grid-row:4}
+}
